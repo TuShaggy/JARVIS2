@@ -4,7 +4,7 @@ from pathlib import Path
 
 import webview
 
-from cerebro import claude, claves, tapar
+from cerebro import claude, claves, coordinador, tapar
 
 HUD = Path(__file__).parent / "hud" / "index.html"
 registro = logging.getLogger("jarvis")
@@ -26,7 +26,8 @@ def preparar_registro(carpeta):
 
 
 class Api:
-    """Lo único que el HUD puede llamar: claves y conexión. No es parte del contrato: las claves no viajan en mensajes.
+    """Lo único que el HUD puede llamar: claves, conexión y `enviar`. Solo `enviar` lleva mensajes del contrato;
+    lo demás no, porque las claves no viajan en mensajes.
 
     pywebview expone todo atributo sin «_», así que el almacén tiene que ser privado.
     Ningún método devuelve la clave."""
@@ -34,6 +35,8 @@ class Api:
     def __init__(self, almacen):
         self._almacen = almacen
         self._ajustes = almacen.ruta.with_name("ajustes.json")
+        historial = coordinador.Historial(almacen.ruta.with_name("historial.jsonl"))
+        self._coordinador = coordinador.Coordinador(self._conexion, historial)
 
     def conexion(self):
         return {"proveedor": claude.leer_proveedor(self._ajustes),
@@ -47,15 +50,26 @@ class Api:
             registro.exception("No se pudo cambiar de conexión")
         return self.conexion()
 
+    def _conexion(self):
+        if claude.leer_proveedor(self._ajustes) == "api":
+            return claude.Api(self._almacen.leer("anthropic"))
+        return claude.Suscripcion()
+
     def comprobar_conexion(self):
         """Estado de la conexión activa. No gasta nada."""
         try:
-            if claude.leer_proveedor(self._ajustes) == "api":
-                return claude.Api(self._almacen.leer("anthropic")).comprobar()
-            return claude.Suscripcion().comprobar()
+            return self._conexion().comprobar()
         except Exception:
             registro.exception("No se pudo comprobar la conexión")
             return "error"
+
+    def enviar(self, mensaje):
+        """Un mensaje del contrato hacia el cerebro; devuelve los mensajes del contrato que contesta."""
+        try:
+            return self._coordinador.atender(mensaje)
+        except Exception:
+            registro.exception("El coordinador no pudo atender el mensaje")
+            return [{"tipo": "aviso", "nivel": "fallo", "texto": "Algo ha fallado. Está en el registro."}]
 
     def lista_claves(self):
         return [{"nombre": nombre, "etiqueta": etiqueta, "estado": self._estado(nombre)}

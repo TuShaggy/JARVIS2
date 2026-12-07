@@ -48,3 +48,12 @@
 - **Sin herramientas todavía:** ninguna tarea las pide.
 - **Al borrar la clave de Anthropic, o guardar la primera, se vuelve a la suscripción:** la API solo se activa eligiéndola.
 - **Límite que JARVIS no controla:** si tienes activado el uso extra (créditos) en claude.ai, pasar el límite de la suscripción cobra. Para no pagar nunca, tenlo desactivado.
+
+## 2026-12-07 — Tarea 1.4: coordinador
+
+- **Sin cambiar el contrato:** el chat usa `mensaje`, `respuesta_chat` y `aviso` (nivel `fallo`), que ya existían. Viajan por `Api.enviar` de pywebview, que devuelve la lista de mensajes del contrato con que contesta el cerebro. En la 1.5 el cerebro podrá empujarlos con el mismo `recibir()` del HUD.
+- **Historial en `%LOCALAPPDATA%\JARVIS2\historial.jsonl`**, una línea por hecho (`usuario`, `jarvis`, `herramienta`, `error`), solo se añade. Con la respuesta se guarda el gasto, para la 1.6. Todo pasa por `tapar` antes de escribirse.
+- **A Claude va lo que hay en el historial, ya tapado:** si escribes una clave en el chat, no llega a la IA.
+- **A Claude solo van los últimos 20 mensajes**, porque `claude -p` reenvía toda la conversación en cada llamada. El historial completo queda en disco.
+- **Un mensaje cada vez** en el coordinador, para que el historial no se cruce.
+- **Provisional hasta la 1.5:** el HUD cambia él mismo la etiqueta a «Pensando» mientras espera. Cuando exista `estado`, la pondrá el cerebro.

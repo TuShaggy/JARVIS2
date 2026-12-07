@@ -27,7 +27,7 @@ def preparar_registro(carpeta):
 
 
 class Api:
-    """Lo único que el HUD puede llamar: claves, conexión y `enviar`. Solo `enviar` lleva mensajes del contrato;
+    """Lo único que el HUD puede llamar: claves, conexión, ventana y `enviar`. Solo `enviar` lleva mensajes del contrato;
     lo demás no, porque las claves no viajan en mensajes (ver CONTRATO.md, «Excepción: canal de claves»).
 
     pywebview expone todo atributo sin «_», así que el almacén y la ventana tienen que ser privados.
@@ -37,6 +37,7 @@ class Api:
         self._almacen = almacen
         self._ajustes = almacen.ruta.with_name("ajustes.json")
         self._ventana = None  # la pone abrir()
+        self._maximizada = False  # la mantienen al día los eventos de la ventana (ver abrir)
         historial = coordinador.Historial(almacen.ruta.with_name("historial.jsonl"))
         self._coordinador = coordinador.Coordinador(self._conexion, historial, self._emitir)
 
@@ -81,6 +82,22 @@ class Api:
             registro.exception("El coordinador no pudo atender el mensaje")
             self._emitir({"tipo": "aviso", "nivel": "fallo", "texto": "Algo ha fallado. Está en el registro."})
 
+    # Controles de la ventana sin barra de título. Llamadas locales, fuera del contrato (ver CONTRATO.md).
+    def minimizar(self):
+        self._ventana.minimize()
+
+    def alternar_maximizar(self):
+        """Maximiza o restaura. Devuelve si queda maximizada, para el icono del HUD."""
+        if self._maximizada:
+            self._ventana.restore()
+        else:
+            self._ventana.maximize()
+        self._maximizada = not self._maximizada
+        return self._maximizada
+
+    def cerrar(self):
+        self._ventana.destroy()
+
     def lista_claves(self):
         return [{"nombre": nombre, "etiqueta": etiqueta, "estado": self._estado(nombre)}
                 for nombre, etiqueta in claves.PROVEEDORES.items()]
@@ -123,8 +140,13 @@ def abrir(api):
         "J.A.R.V.I.S.", HUD.as_uri(), js_api=api,
         width=1280, height=800, min_size=(900, 600),
         background_color="#04070D",  # evita el destello blanco al abrir
+        frameless=True, easy_drag=False,  # sin barra de Windows; se arrastra solo desde la cabecera del HUD
     )
+    # los botones dentro de la cabecera (pywebview-drag-region) no arrastran
+    webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True
     api._ventana.events.loaded += api._al_cargar
+    api._ventana.events.maximized += lambda: setattr(api, "_maximizada", True)
+    api._ventana.events.restored += lambda: setattr(api, "_maximizada", False)
     webview.start()
 
 

@@ -130,7 +130,7 @@ def test_el_hud_nunca_recibe_la_clave(almacen, log):
     api = main.Api(almacen)
     # pywebview expone al HUD todo lo que no empiece por «_»
     assert {n for n in dir(api) if not n.startswith("_")} == {"lista_claves", "guardar_clave", "conexion", "elegir_proveedor", "enviar",
-                                                              "comprobar_conexion"}
+                                                              "comprobar_conexion", "minimizar", "alternar_maximizar", "cerrar"}
     clave = clave_falsa()
     assert api.guardar_clave("anthropic", clave) == "guardada"
     assert clave not in str(api.lista_claves())

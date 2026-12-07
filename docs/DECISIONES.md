@@ -72,3 +72,12 @@
 - **Al llegar al tope no se llama a nadie** y nunca se cambia de conexión. Vale igual con la API.
 - **Se comprueba antes de cada mensaje:** una respuesta larga puede pasarse del tope de tokens una vez.
 - **Una llamada que falla no suma**, aunque haya podido gastar algo.
+
+## 2026-12-07 — Tarea 2.1: pantalla en reposo
+
+- **Sin barra de título de Windows** (`frameless=True`): la ventana queda limpia. Se arrastra desde la cabecera del HUD (clase `pywebview-drag-region`, con `easy_drag=False` para no arrastrar desde el chat) y tiene sus botones de minimizar, maximizar y cerrar, que son llamadas locales en `main.py`, fuera del contrato. **Límite:** sin bordes no se cambia el tamaño con el ratón; solo maximizando o con Win+flechas. Si se maximiza con Win+flechas, el icono del botón no cambia hasta el siguiente clic.
+- **El cerebro es el SVG de la maqueta**, copiado por script con el color fijo. Es provisional: la 2.3 lo cambia por el 3D.
+- **El cerebro se acelera con `estado` = `PENSANDO`** y se calma con cualquier otro. Sin mensajes nuevos; la 2.2 podrá usar `escena`.
+- **La frase de reposo («Te escucho. Escribe abajo.») la pone el HUD** cuando llega EN ESPERA sin frase, para no tocar `cerebro/` en un cambio de aspecto.
+- **El cerebro es lo único que encoge**, para que a 900×600 y con una respuesta larga la barra de chat siga dentro de la ventana.
+- **Fuera de esta tarea:** pasos, autonomía, avisos flotantes, sugerencias y micrófono de la maqueta.

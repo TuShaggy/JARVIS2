@@ -31,6 +31,34 @@ def test_hud_pinta_estado_y_respuesta():
     assert 'id="frase"' in hud
 
 
+def test_hud_reposo_con_cerebro_y_cabecera_que_arrastra():
+    hud = main.HUD.read_text(encoding="utf-8")
+    assert 'class="cerebro' in hud and "<svg" in hud
+    assert "{{" not in hud  # el SVG de la maqueta venía con plantillas
+    assert "pywebview-drag-region" in hud
+    for llamada in ("minimizar", "alternar_maximizar", "cerrar"):
+        assert f"api.{llamada}()" in hud
+
+
+def test_botones_de_ventana(tmp_path):
+    from cerebro import claves
+
+    class Ventana:
+        def __init__(self):
+            self.hecho = []
+
+        def __getattr__(self, nombre):  # minimize, maximize, restore, destroy
+            return lambda: self.hecho.append(nombre)
+
+    api = main.Api(claves.Almacen(tmp_path / "claves.json"))
+    api._ventana = Ventana()
+    api.minimizar()
+    assert api.alternar_maximizar() is True
+    assert api.alternar_maximizar() is False
+    api.cerrar()
+    assert api._ventana.hecho == ["minimize", "maximize", "restore", "destroy"]
+
+
 def test_simulador_hace_el_ciclo_sin_ia(tmp_path, monkeypatch):
     import simulador
     from cerebro import claude, claves, coordinador

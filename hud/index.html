@@ -57,11 +57,12 @@
   label { display: block; margin-bottom: 8px; font-size: 14px; color: #8FA6B6; }
   input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
     background: rgba(127,231,238,0.08); color: #DCE9F2; font: inherit; }
+  .fila { margin-bottom: 12px; padding: 12px; border-radius: 8px; background: rgba(127,231,238,0.05); }
   .acciones { display: flex; gap: 8px; }
-  .acciones [value="cerrar"] { margin-left: auto; }
-  dialog #estado { margin: 12px 0 16px; }
-  #estado[data-tipo="guardada"] { color: #5FD39A; }
-  #estado[data-tipo="falta"], #estado[data-tipo="error"] { color: #F2B45A; }
+  dialog .estado { margin: 8px 0 12px; }
+  .estado[data-tipo="guardada"] { color: #5FD39A; }
+  .estado[data-tipo="falta"], .estado[data-tipo="error"] { color: #F2B45A; }
+  #cerrar { display: flex; justify-content: flex-end; }
   @keyframes respirar { 50% { opacity: 0.45; transform: scale(0.8); } }
   @keyframes entrar { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
@@ -75,18 +76,22 @@
 </main>
 <button id="abrir" type="button">Configuración</button>
 <dialog id="config" aria-labelledby="config-titulo">
-  <p class="etiqueta" id="config-titulo">Configuración // Clave</p>
-  <form id="form-clave">
-    <label for="clave">Clave de Anthropic</label>
-    <input id="clave" type="password" autocomplete="off" spellcheck="false" required>
-    <p class="etiqueta" id="estado" role="status"></p>
+  <p class="etiqueta" id="config-titulo">Configuración // Claves</p>
+  <div id="claves"></div>
+  <p class="etiqueta estado" id="aviso" role="status" data-tipo="error"></p>
+  <form method="dialog" id="cerrar"><button>Cerrar</button></form>
+</dialog>
+<template id="fila">
+  <form class="fila">
+    <label></label>
+    <input type="password" autocomplete="off" spellcheck="false" required>
+    <p class="etiqueta estado" role="status"></p>
     <div class="acciones">
       <button class="principal">Guardar</button>
-      <button type="button" id="borrar">Borrar</button>
-      <button value="cerrar" formmethod="dialog" formnovalidate>Cerrar</button>
+      <button type="button" class="borrar">Borrar</button>
     </div>
   </form>
-</dialog>
+</template>
 <script>
   /* La clave solo va hacia Python; de vuelta llega únicamente el estado. */
   const $ = (id) => document.getElementById(id);
@@ -94,29 +99,49 @@
     guardada: ["guardada", "Clave guardada"],
     guardada_sin_vaciar: ["falta", "Guardada. Vacía tú el portapapeles"],
     falta: ["falta", "Falta la clave"],
-    error: ["error", "No se pudo. Revisa la clave"],
+    error: ["error", "No se pudo. Mínimo 8 caracteres, una línea"],
   };
 
-  async function pedir(funcion, ...datos) {
-    let estado = "error";
-    try { estado = await window.pywebview.api[funcion]("anthropic", ...datos); } catch {}
+  function pintar(donde, estado) {
     const [tipo, texto] = ESTADOS[estado] || ESTADOS.error;
-    $("estado").dataset.tipo = tipo;
-    $("estado").textContent = texto;
+    donde.dataset.tipo = tipo;
+    donde.textContent = texto;
   }
 
-  $("abrir").onclick = () => { $("config").showModal(); pedir("estado_clave"); };
-  $("config").onclose = () => { $("clave").value = ""; };
-  $("borrar").onclick = () => {
-    if (confirm("¿Borrar la clave guardada?")) pedir("guardar_clave", "");
+  function fila({ nombre, etiqueta, estado }) {
+    const form = $("fila").content.firstElementChild.cloneNode(true);
+    const [label, input, linea] = ["label", "input", ".estado"].map((q) => form.querySelector(q));
+    label.textContent = etiqueta;
+    label.htmlFor = input.id = "clave-" + nombre;
+    pintar(linea, estado);
+
+    async function guardar(clave) {
+      let nuevo = "error";
+      try { nuevo = await window.pywebview.api.guardar_clave(nombre, clave); } catch {}
+      pintar(linea, nuevo);
+    }
+    form.querySelector(".borrar").onclick = () => {
+      if (confirm(`¿Borrar la clave de ${etiqueta}?`)) guardar("");
+    };
+    form.onsubmit = (evento) => {
+      evento.preventDefault();
+      const clave = input.value;
+      input.value = "";
+      guardar(clave);
+    };
+    return form;
+  }
+
+  $("abrir").onclick = async () => {
+    $("claves").replaceChildren();
+    $("aviso").textContent = "";
+    $("config").showModal();
+    try {
+      const lista = await window.pywebview.api.lista_claves();
+      $("claves").replaceChildren(...lista.map(fila));
+    } catch { $("aviso").textContent = "No se pudieron cargar las claves"; }
   };
-  $("form-clave").onsubmit = (evento) => {
-    if (evento.submitter && evento.submitter.value === "cerrar") return;
-    evento.preventDefault();
-    const clave = $("clave").value;
-    $("clave").value = "";
-    pedir("guardar_clave", clave);
-  };
+  $("config").onclose = () => { $("claves").replaceChildren(); };  // no queda nada escrito
 </script>
 </body>
 </html>

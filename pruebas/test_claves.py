@@ -1,5 +1,6 @@
 """Pruebas de claves. Solo con claves falsas, creadas aquí en el momento, y en carpetas temporales."""
 import ctypes
+import json
 import logging
 import os
 from pathlib import Path
@@ -50,12 +51,32 @@ def test_se_guarda_cifrada_y_se_borra(almacen):
     assert almacen.leer("anthropic") == ""
 
 
+def test_cada_clave_se_guarda_y_se_borra_por_separado(almacen, log):
+    api = main.Api(almacen)
+    uno, dos = clave_falsa(), f"con espacios \\ ñ y 'comillas\" {uuid.uuid4().hex}"
+    assert api.guardar_clave("anthropic", uno) == "guardada"
+    assert api.guardar_clave("proton", dos) == "guardada"
+    assert dos.encode() not in almacen.ruta.read_bytes()
+    assert almacen.leer("anthropic") == uno and almacen.leer("proton") == dos
+    logging.getLogger("jarvis").error("%s %r %s", dos, dos, [dos])
+    assert uuid_de(dos) not in log.read_text(encoding="utf-8")
+    for forma in (dos, repr(dos), repr(f'"{dos}"'), repr(dos.encode()), json.dumps(dos)):
+        assert uuid_de(dos) in forma and "comillas" not in tapar.tapar(forma)[0], forma
+    assert api.guardar_clave("anthropic", "") == "falta"
+    assert [(c["nombre"], c["estado"]) for c in api.lista_claves()] == [("anthropic", "falta"), ("proton", "guardada")]
+    assert uuid_de(dos) not in str(api.lista_claves())
+
+
+def uuid_de(clave):
+    return clave.split()[-1]
+
+
 def test_el_archivo_real_esta_fuera_del_repositorio():
     assert not claves.Almacen().ruta.resolve().is_relative_to(REPO)
 
 
 def test_rechaza_lo_que_no_es_una_clave_y_no_pisa_un_archivo_roto(almacen):
-    for proveedor, texto in (("anthropic", "corta"), ("anthropic", "dos palabras largas aqui"), ("otro", clave_falsa())):
+    for proveedor, texto in (("anthropic", "corta"), ("anthropic", "dos lineas\nde texto"), ("otro", clave_falsa())):
         with pytest.raises(ValueError):
             almacen.guardar(proveedor, texto)
     almacen.ruta.write_text("{roto", encoding="utf-8")
@@ -82,11 +103,10 @@ def test_ninguna_clave_guardada_aparece_en_el_registro(almacen, log, inicio):
 def test_el_hud_nunca_recibe_la_clave(almacen, log):
     api = main.Api(almacen)
     # pywebview expone al HUD todo lo que no empiece por «_»
-    assert {n for n in dir(api) if not n.startswith("_")} == {"estado_clave", "guardar_clave"}
+    assert {n for n in dir(api) if not n.startswith("_")} == {"lista_claves", "guardar_clave"}
     clave = clave_falsa()
-    assert api.estado_clave("anthropic") == "falta"
     assert api.guardar_clave("anthropic", clave) == "guardada"
-    assert api.estado_clave("anthropic") == "guardada"
+    assert clave not in str(api.lista_claves())
     assert api.guardar_clave("otro", clave) == "error"
     assert clave not in log.read_text(encoding="utf-8")
 
@@ -108,7 +128,7 @@ def test_el_portapapeles_se_vacia_de_verdad():
 
 
 def test_el_hud_pide_la_clave_oculta():
-    assert 'id="clave" type="password" autocomplete="off"' in main.HUD.read_text(encoding="utf-8")
+    assert '<input type="password" autocomplete="off"' in main.HUD.read_text(encoding="utf-8")
 
 
 def test_ningun_archivo_del_repositorio_tiene_pinta_de_clave():

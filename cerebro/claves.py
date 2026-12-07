@@ -11,7 +11,8 @@ import time
 
 from . import guardado, tapar
 
-PROVEEDORES = {"anthropic"}
+# Claves que JARVIS sabe guardar (nombre: etiqueta del HUD). Una nueva se añade aquí y sale sola en Configuración.
+PROVEEDORES = {"anthropic": "Anthropic", "proton": "Proton"}
 
 
 def carpeta_datos():
@@ -59,8 +60,9 @@ class Almacen:
         clave = clave.strip()
         datos = self._leer_todo()
         if clave:
-            # Algo corto o con espacios no es una clave, y taparlo destrozaría el registro.
-            if len(clave) < 16 or len(clave.split()) != 1:
+            # Una contraseña puede llevar espacios; algo muy corto o de varias líneas no vale, y taparlo
+            # destrozaría el registro.
+            if len(clave) < 8 or len(clave.splitlines()) != 1:
                 raise ValueError("Eso no parece una clave")
             tapar.recordar(clave)
             datos[proveedor] = base64.b64encode(_dpapi(clave.encode("utf-8"), cifrar=True)).decode("ascii")

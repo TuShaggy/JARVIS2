@@ -31,3 +31,9 @@
 - **El registro tapa el valor exacto y las formas de clave.** Por eso `main.py` descifra las claves al arrancar.
 - **Al guardar se vacía el portapapeles.** El historial de Win+V no se borra, y si Windows sincroniza el portapapeles entre dispositivos la clave sale del PC al copiarla: hay que tener esa opción desactivada.
 - **Claude Code tiene bloqueada la herramienta de lectura en esa carpeta** (`.claude/settings.json`). Eso no frena un script o un comando: para eso está la regla de `CLAUDE.md`. No ejecuta código que descifre claves reales. Para probar la app se usa un `LOCALAPPDATA` temporal.
+
+## 2026-12-07 — Varias claves con nombre
+
+- **Lista fija en `claves.PROVEEDORES`** (hoy Anthropic y Proton), no nombres libres: el HUD se dibuja solo a partir de ella y no se puede guardar nada con un nombre inventado.
+- **Se aceptan contraseñas**: mínimo 8 caracteres, una sola línea, con espacios si hace falta. El registro tapa también su forma escapada.
+- **Toda clave o contraseña nueva pasa por `cerebro/claves.py`**, para tener un solo sitio cifrado y un solo filtro.

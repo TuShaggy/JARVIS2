@@ -2,6 +2,7 @@
 
 Se tapan los valores exactos de las claves guardadas y, además, todo lo que tenga forma de clave.
 Si no se puede comprobar un texto, no se escribe."""
+import json
 import logging
 import re
 
@@ -37,7 +38,10 @@ _PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIV
 def recordar(valor):
     """A partir de ahora ese valor exacto se tapa, tenga la forma que tenga."""
     if valor:
-        _conocidas.add(valor)
+        # y sus formas escapadas (repr, bytes, JSON): así salen en trazas las contraseñas con comillas, \ o ñ
+        formas = {valor, repr(valor)[1:-1], repr(valor.encode())[2:-1],
+                  json.dumps(valor)[1:-1], json.dumps(valor, ensure_ascii=False)[1:-1]}
+        _conocidas.update(formas | {f.replace("\\'", "'").replace("'", "\\'") for f in formas})
 
 
 def tapar(texto):

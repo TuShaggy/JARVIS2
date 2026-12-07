@@ -34,7 +34,11 @@ class Api:
     def __init__(self, almacen):
         self._almacen = almacen
 
-    def estado_clave(self, proveedor):
+    def lista_claves(self):
+        return [{"nombre": nombre, "etiqueta": etiqueta, "estado": self._estado(nombre)}
+                for nombre, etiqueta in claves.PROVEEDORES.items()]
+
+    def _estado(self, proveedor):
         try:
             return "guardada" if self._almacen.hay(proveedor) else "falta"
         except Exception:
@@ -49,17 +53,17 @@ class Api:
         except Exception:
             registro.exception("No se pudo guardar la clave")
             return "error"
-        return self.estado_clave(proveedor)
+        return self._estado(proveedor)
 
 
 def main():
     preparar_registro(claves.carpeta_datos())
     almacen = claves.Almacen()
-    try:
-        for proveedor in claves.PROVEEDORES:
+    for proveedor in claves.PROVEEDORES:
+        try:
             almacen.leer(proveedor)  # para que el registro tape su valor exacto desde el principio
-    except Exception:
-        registro.exception("No se pudo leer el almacén de claves")
+        except Exception:  # una estropeada no deja sin tapar las demás
+            registro.exception("No se pudo leer la clave «%s»", proveedor)
     webview.create_window(
         "J.A.R.V.I.S.", HUD.as_uri(), js_api=Api(almacen),
         width=1280, height=800, min_size=(900, 600),

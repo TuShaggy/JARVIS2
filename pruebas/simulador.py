@@ -21,7 +21,7 @@ class Falsa:
 
     def responder(self, system, mensajes, **_):
         time.sleep(1.5)
-        return f"Simulador: recibí «{mensajes[-1]['content']}»", {"input_tokens": 0, "output_tokens": 0}
+        return f"Simulador: recibí «{mensajes[-1]['content']}»", {"input_tokens": 1200, "output_tokens": 300}
 
 
 def arrancar():

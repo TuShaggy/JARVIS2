@@ -26,7 +26,7 @@ def test_cerebro_se_importa():
 
 def test_hud_pinta_estado_y_respuesta():
     hud = main.HUD.read_text(encoding="utf-8")
-    for tipo in ("estado", "respuesta_chat", "aviso"):
+    for tipo in ("estado", "respuesta_chat", "aviso", "gasto"):
         assert f'msg.tipo === "{tipo}"' in hud
     assert 'id="frase"' in hud
 
@@ -42,5 +42,5 @@ def test_simulador_hace_el_ciclo_sin_ia(tmp_path, monkeypatch):
     api.enviar({"tipo": "mensaje", "texto": "hola"})
     assert api._ventana.recibidos == [coordinador.PENSANDO,
                                       {"tipo": "respuesta_chat", "texto": "Simulador: recibí «hola»"},
-                                      coordinador.EN_ESPERA]
+                                      api._coordinador.gasto(), coordinador.EN_ESPERA]
     assert api.comprobar_conexion() == "listo"

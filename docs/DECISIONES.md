@@ -64,3 +64,11 @@
 - **`api.enviar` ya no devuelve nada.** Se retira lo provisional de la 1.4: el HUD ya no pone la etiqueta él solo. Solo si no puede hablar con el cerebro pinta él un aviso y EN ESPERA.
 - **EN ESPERA va siempre al final** (en un `finally`), aunque algo falle, para que el HUD nunca se quede en PENSANDO.
 - **Simulador en `pruebas/simulador.py`:** el HUD real con una conexión falsa y datos en una carpeta temporal. No usa IA ni tus claves.
+
+## 2026-12-07 — Tarea 1.6: gasto y tope diario
+
+- **Se cuentan mensajes y tokens, no dinero**, porque se usa la suscripción. Topes fijos en `coordinador.py`: 50 respuestas y 500.000 tokens al día; provisionales hasta ver el uso real.
+- **Se suma desde el historial**, sin archivo aparte. Los tokens incluyen los de caché. El día es el de la fecha local.
+- **Al llegar al tope no se llama a nadie** y nunca se cambia de conexión. Vale igual con la API.
+- **Se comprueba antes de cada mensaje:** una respuesta larga puede pasarse del tope de tokens una vez.
+- **Una llamada que falla no suma**, aunque haya podido gastar algo.

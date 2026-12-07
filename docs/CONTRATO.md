@@ -14,6 +14,7 @@ El cerebro y el HUD solo se hablan con estos mensajes, en JSON: `{"tipo": "...",
 | `registro` | `hora`, `texto` | `{"tipo":"registro","hora":"16:02","texto":"Ficha aprobada"}` |
 | `aprobaciones` | `proyecto`, `items` (`id`, `que`, `por_que`, `coste`) | `{"tipo":"aprobaciones","proyecto":"...","items":[{"id":"a1","que":"Crear agente Diseñador","por_que":"Hace falta para las pantallas","coste":null}]}` |
 | `aviso` | `texto`, `nivel` (`info`, `hecho`, `fallo`) | `{"tipo":"aviso","texto":"Tu programa está listo","nivel":"hecho"}` |
+| `gasto` | `mensajes`, `tokens`, `tope_mensajes`, `tope_tokens` (de hoy) | `{"tipo":"gasto","mensajes":12,"tokens":48000,"tope_mensajes":50,"tope_tokens":500000}` |
 
 ## Del HUD al cerebro
 
@@ -24,6 +25,8 @@ El cerebro y el HUD solo se hablan con estos mensajes, en JSON: `{"tipo": "...",
 | `aprobar` | `id`, `si` | `{"tipo":"aprobar","id":"a1","si":true}` |
 
 Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje) y `EN ESPERA` (al terminar, también si falla).
+
+`gasto` se envía al abrir la ventana y tras atender cada mensaje, antes de `EN ESPERA`.
 
 ## Cómo viajan
 

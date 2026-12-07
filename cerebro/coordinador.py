@@ -1,6 +1,6 @@
 """Coordinador: recibe los mensajes del chat, contesta con Claude y lo apunta todo en el historial.
 
-Habla solo con mensajes de docs/CONTRATO.md: entra `mensaje` y salen `estado`, `respuesta_chat` o `aviso`."""
+Habla solo con mensajes de docs/CONTRATO.md: entra `mensaje` y salen `estado`, `respuesta_chat`, `aviso` y `gasto`."""
 from datetime import datetime
 import json
 from pathlib import Path
@@ -11,6 +11,7 @@ from . import claude, tapar
 AGENTE = Path(__file__).parent.parent / "agentes" / "coordinador.md"
 CONTEXTO = 20  # mensajes que se envían a Claude: `claude -p` reenvía la conversación entera en cada llamada
 ROLES = {"usuario": "user", "jarvis": "assistant"}
+TOPE_MENSAJES, TOPE_TOKENS = 50, 500_000  # al día; provisionales hasta ver el uso real
 
 
 def instrucciones(ruta=AGENTE):
@@ -37,9 +38,19 @@ class Historial:
         return texto
 
     def ultimos(self, n):
+        return self._hechos()[-n:]
+
+    def hoy(self):
+        """(respuestas, tokens) de hoy. Los tokens incluyen los de caché, para no quedarse corto."""
+        dia = datetime.now().date().isoformat()
+        gastos = [h.get("gasto") or {} for h in self._hechos()
+                  if h.get("rol") == "jarvis" and h.get("hora", "").startswith(dia)]
+        return len(gastos), sum(sum(g.values()) for g in gastos)
+
+    def _hechos(self):
         # shortcut: lee el archivo entero; si crece a muchos MB, leer solo el final
         try:
-            lineas = self.ruta.read_text(encoding="utf-8").splitlines()
+            lineas = self.ruta.read_text(encoding="utf-8").split("\n")  # splitlines() parte también por U+2028
         except FileNotFoundError:
             return []
         hechos = []
@@ -48,7 +59,7 @@ class Historial:
                 hechos.append(json.loads(linea))
             except ValueError:
                 continue  # una línea a medias de un cierre brusco
-        return hechos[-n:]
+        return hechos
 
 
 PENSANDO = {"tipo": "estado", "etiqueta": "PENSANDO", "frase": "Pensando lo que me pides"}
@@ -71,9 +82,22 @@ class Coordinador:
             try:
                 self._emitir(self._responder(mensaje))
             finally:
-                self._emitir(EN_ESPERA)
+                try:
+                    self._emitir(self.gasto())
+                finally:
+                    self._emitir(EN_ESPERA)
+
+    def gasto(self):
+        mensajes, tokens = self._historial.hoy()
+        return {"tipo": "gasto", "mensajes": mensajes, "tokens": tokens,
+                "tope_mensajes": TOPE_MENSAJES, "tope_tokens": TOPE_TOKENS}
 
     def _responder(self, mensaje):
+        mensajes, tokens = self._historial.hoy()
+        if mensajes >= TOPE_MENSAJES or tokens >= TOPE_TOKENS:  # ni se mira qué conexión hay: nadie gasta
+            return _fallo(self._historial.anotar(
+                "error", f"Has llegado al tope de hoy ({mensajes} mensajes, {tokens} tokens). Vuelvo mañana.",
+                estado="tope"))
         self._historial.anotar("usuario", mensaje["texto"].strip(), por_voz=bool(mensaje.get("por_voz")))
         try:
             texto, gasto = self._conexion().responder(self._sistema(), self._conversacion())

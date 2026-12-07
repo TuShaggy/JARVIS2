@@ -44,6 +44,10 @@ class Api:
         """Lleva un mensaje del contrato al HUD. json.dumps da un literal de JS seguro."""
         self._ventana.evaluate_js(f"recibir({json.dumps(mensaje)})")
 
+    def _al_cargar(self):
+        """Enseña el gasto de hoy nada más abrir."""
+        self._emitir(self._coordinador.gasto())
+
     def conexion(self):
         return {"proveedor": claude.leer_proveedor(self._ajustes),
                 "hay_clave": self._estado("anthropic") == "guardada"}
@@ -120,6 +124,7 @@ def abrir(api):
         width=1280, height=800, min_size=(900, 600),
         background_color="#04070D",  # evita el destello blanco al abrir
     )
+    api._ventana.events.loaded += api._al_cargar
     webview.start()
 
 

@@ -48,6 +48,9 @@
   button.principal { background: #7FE7EE; color: #04070D; }
   :focus-visible { outline: 2px solid #7FE7EE; outline-offset: 2px; }
   #abrir { position: fixed; top: 20px; right: 20px; }
+  /* misma altura que el botón para quedar alineado con él */
+  #gasto { position: fixed; top: 20px; left: 20px; margin: 0; line-height: 44px; }
+  #gasto[data-tipo="atencion"] { color: #F2B45A; }
   dialog { width: min(420px, 90vw); box-sizing: border-box; padding: 24px; color: #DCE9F2;
     border: 1px solid transparent; border-radius: 14px;
     background: linear-gradient(#04070D, #04070D) padding-box,
@@ -107,6 +110,7 @@
     <button id="enviar" class="principal">Enviar</button>
   </div>
 </form>
+<p class="etiqueta" id="gasto" role="status"></p>
 <button id="abrir" type="button">Configuración</button>
 <dialog id="config" aria-labelledby="config-titulo">
   <p class="etiqueta" id="config-titulo">Configuración</p>
@@ -248,6 +252,11 @@
     }
     else if (msg.tipo === "respuesta_chat") $("respuesta").textContent = msg.texto;
     else if (msg.tipo === "aviso") $("fallo").textContent = msg.texto;
+    else if (msg.tipo === "gasto") {
+      const k = (n) => n < 1000 ? n : (n / 1000).toLocaleString("es", { maximumFractionDigits: 1 }) + "K";  // 1500 -> 1,5K
+      $("gasto").textContent = `Hoy // ${msg.mensajes}/${msg.tope_mensajes} mensajes · ${k(msg.tokens)}/${k(msg.tope_tokens)} tokens`;
+      $("gasto").dataset.tipo = msg.mensajes >= 0.8 * msg.tope_mensajes || msg.tokens >= 0.8 * msg.tope_tokens ? "atencion" : "";
+    }
   }
 
   $("chat").onsubmit = async (evento) => {

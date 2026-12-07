@@ -93,3 +93,14 @@
 - **Los pasos pendientes van en `#6F8596`**, no en el `#4E6676` de la maqueta, que casi no se lee.
 - **El simulador sustituye al coordinador** por un guion fijo que espera a los botones. `cerebro/` y `main.py` no cambian.
 - **Fuera de esta tarea:** `progreso`, `aprobaciones`, autonomía con cuenta atrás, voz y el botón «Abrir».
+
+## 2026-12-07 — Tarea 2.3: cerebro 3D
+
+- **WebGL 1 a mano, sin librería** (`hud/cerebro3d.js`, unas 150 líneas): three.js pesa ~600 KB para lo mismo y no se carga nada de internet.
+- **Geometría fija con semilla** (300 neuronas en esfera, 120 en nube interior, 3 vecinas más cercanas y 40 líneas largas). Cada fotograma solo cambia uniforms; la profundidad y los destellos se calculan en el shader.
+- **Capas de `#cerebro`:** SVG de fondo (halo, rejilla, órbitas), canvas y un SVG pequeño con el núcleo encima. Lo plano va en `<g class="plano">`, que se oculta cuando hay 3D.
+- **El 3D se marca con `data-3d`, no con una clase:** `recibir()` reescribe `className` y borraría la clase.
+- **Respaldo:** si WebGL falla o se pierde el contexto, se quita `data-3d` y se ve el SVG plano de siempre. Cero código de respaldo nuevo. Un contexto perdido no se recupera: queda el SVG hasta volver a abrir JARVIS.
+- **calm / busy:** giro 6 °/s y 24 °/s, destellos cada 8 s y cada 1,8 s, con transición de ~1 s (`k`; ángulo y fase se integran con `dt`). Con «reducir movimiento», un fotograma fijo y sin bucle.
+- **Ahorro:** DPR entre 1,5 y 2, 30 fps en calm, `requestAnimationFrame` se para solo con la ventana oculta.
+- **Gasto medido** (simulador en reposo 60 s, árbol de procesos del simulador, 16 núcleos): SVG sin 3D 7,4 % de CPU; 3D a 60 fps 3,3 %; 3D con 30 fps en calm 2,6–3,1 % (dos medidas). GPU ~1,5–2,5 %. El 3D cuesta menos que el SVG animado por CSS.

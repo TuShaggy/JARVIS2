@@ -22,7 +22,7 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 
 - [x] 2.1 Reposo: cerebro en grande y barra de chat, según `ESTILO.md`.
 - [x] 2.2 Escenas que cambian con `escena`, y el «qué está haciendo» con `estado`, `pensamiento` y `registro`. Fijar en `CONTRATO.md` los campos de `datos` de cada escena y las opciones de sus botones; el simulador envía estos mensajes y espera a los botones.
-- [ ] 2.3 Cerebro 3D real (WebGL), que se acelera cuando piensa.
+- [x] 2.3 Cerebro 3D real (WebGL), que se acelera cuando piensa.
 - [ ] 2.4 Simulador completo: reproduce un encargo de principio a fin sin gastar IA.
 
 ## Fase 3 — Trabajar en proyectos

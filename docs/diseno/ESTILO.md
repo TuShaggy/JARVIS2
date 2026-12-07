@@ -31,9 +31,11 @@ Referencia visual: `docs/diseno/maqueta/pantalla-una-ventana.dc.html` y el lienz
 
 ## Cerebro
 
-- Esfera de neuronas con profundidad (las de delante brillan más), núcleo central que respira y anillos que giran lentos.
+- Esfera 3D en WebGL de ~420 neuronas (300 en la superficie, 120 en una nube interior) unidas por líneas finas. Las de delante brillan y son más grandes; las de detrás se quedan al 18 % de brillo.
+- Núcleo central que respira cada 4 s y anillos que giran lentos.
 - Sin agentes ni «+» alrededor.
-- En espera, calmado. Pensando o trabajando, se acelera.
+- En espera, calmado: 6 °/s y un destello cada 8 s. Pensando o trabajando, se acelera: 24 °/s y un destello cada 1,8 s. El cambio es gradual (~1 s).
+- Con «reducir movimiento», un fotograma fijo. Sin WebGL, el SVG plano.
 
 ## Movimiento
 

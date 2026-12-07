@@ -18,6 +18,8 @@ def test_hud_sin_internet_y_con_sus_fuentes():
     assert fuentes
     for ruta in fuentes:
         assert (hud / ruta).is_file(), ruta
+    assert '<script src="cerebro3d.js">' in main.HUD.read_text(encoding="utf-8")
+    assert (hud / "cerebro3d.js").is_file()
 
 
 def test_cerebro_se_importa():

@@ -14,7 +14,7 @@ Antes de nada lee `docs/PLAN.md`. Para el porqué de las cosas, `docs/DECISIONES
 
 ## Reglas obligatorias
 
-1. **Claves.** Ninguna clave, token o contraseña sale de este PC por ningún camino: ni a git, ni a GitHub, ni a registros, mensajes, pruebas, documentos o la IA. No se leen ni se muestran. El usuario las pega en Configuración; se guardan cifradas.
+1. **Claves.** Ninguna clave, token o contraseña sale de este PC por ningún camino: ni a git, ni a GitHub, ni a registros, mensajes, pruebas, documentos o la IA. No se leen ni se muestran. El usuario las pega en Configuración; se guardan cifradas. Nunca se ejecuta código que descifre claves, salvo las pruebas con claves falsas.
 2. **Una sola IA a la vez.** Nunca usar Claude al mismo tiempo que otra IA (Ollama, OpenAI…).
 3. **Gasto mínimo** (API o suscripción, da igual): Opus para planificar y decidir, Sonnet para casi todo, Haiku solo para tareas sencillas donde no pueda fallar. Nada de bucles sin tope.
 4. **HUD.** Toda función nueva llega con su cambio en el HUD: si no se ve, no está terminada. El HUD sigue `docs/diseno/ESTILO.md`.

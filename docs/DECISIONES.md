@@ -21,3 +21,13 @@
 - **Sin el servidor MCP `jarvis_mcp`** del JARVIS viejo: se quitó de la configuración global de Claude Code para no mezclar los dos JARVIS.
 - **Versiones fijadas en `requirements.txt`**, para que una actualización no rompa la ventana sin avisar.
 - **El HUD no se conecta a internet:** las fuentes (con sus licencias OFL) van en `hud/fuentes/`. Así funciona sin conexión y no avisa a terceros al abrirse. Una prueba lo vigila.
+
+## 2026-12-07 — Tarea 1.2: claves
+
+- **Cifradas con DPAPI en `%LOCALAPPDATA%\JARVIS2\claves.json`**, fuera del repositorio: no depende de `.gitignore` y solo las descifra tu cuenta de Windows. Límite: cualquier programa que corra con tu cuenta podría hacerlo.
+- **Sin variables de entorno:** la única entrada es Configuración, para tener un solo sitio donde buscar.
+- **La clave no viaja por el contrato:** el HUD la entrega con una llamada local de pywebview que solo devuelve el estado.
+- **No se enseña ni un trozo de la clave**, solo si está guardada.
+- **El registro tapa el valor exacto y las formas de clave.** Por eso `main.py` descifra las claves al arrancar.
+- **Al guardar se vacía el portapapeles.** El historial de Win+V no se borra, y si Windows sincroniza el portapapeles entre dispositivos la clave sale del PC al copiarla: hay que tener esa opción desactivada.
+- **Claude Code tiene bloqueada la herramienta de lectura en esa carpeta** (`.claude/settings.json`). Eso no frena un script o un comando: para eso está la regla de `CLAUDE.md`. No ejecuta código que descifre claves reales. Para probar la app se usa un `LOCALAPPDATA` temporal.

@@ -42,6 +42,26 @@
     text-transform: uppercase;
     color: #6F8596;
   }
+  button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; cursor: pointer;
+    font: 500 14px Inter, "Segoe UI", sans-serif; color: #DCE9F2; background: rgba(143,166,182,0.14); }
+  button.principal { background: #7FE7EE; color: #04070D; }
+  :focus-visible { outline: 2px solid #7FE7EE; outline-offset: 2px; }
+  #abrir { position: fixed; top: 20px; right: 20px; }
+  dialog { width: min(420px, 90vw); box-sizing: border-box; padding: 24px; color: #DCE9F2;
+    border: 1px solid transparent; border-radius: 14px;
+    background: linear-gradient(#04070D, #04070D) padding-box,
+      linear-gradient(135deg, #7FE7EE, rgba(127,231,238,0.06) 45% 60%, rgba(127,231,238,0.6)) border-box; }
+  dialog[open] { animation: entrar 0.7s ease-out both; }
+  dialog::backdrop { background: rgba(4,7,13,0.75); }
+  dialog .etiqueta { margin: 0 0 16px; }
+  label { display: block; margin-bottom: 8px; font-size: 14px; color: #8FA6B6; }
+  input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: rgba(127,231,238,0.08); color: #DCE9F2; font: inherit; }
+  .acciones { display: flex; gap: 8px; }
+  .acciones [value="cerrar"] { margin-left: auto; }
+  dialog #estado { margin: 12px 0 16px; }
+  #estado[data-tipo="guardada"] { color: #5FD39A; }
+  #estado[data-tipo="falta"], #estado[data-tipo="error"] { color: #F2B45A; }
   @keyframes respirar { 50% { opacity: 0.45; transform: scale(0.8); } }
   @keyframes entrar { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
@@ -53,5 +73,50 @@
   <h1>J.A.R.V.I.S.</h1>
   <p class="etiqueta" role="status">00 // En espera</p>
 </main>
+<button id="abrir" type="button">Configuración</button>
+<dialog id="config" aria-labelledby="config-titulo">
+  <p class="etiqueta" id="config-titulo">Configuración // Clave</p>
+  <form id="form-clave">
+    <label for="clave">Clave de Anthropic</label>
+    <input id="clave" type="password" autocomplete="off" spellcheck="false" required>
+    <p class="etiqueta" id="estado" role="status"></p>
+    <div class="acciones">
+      <button class="principal">Guardar</button>
+      <button type="button" id="borrar">Borrar</button>
+      <button value="cerrar" formmethod="dialog" formnovalidate>Cerrar</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  /* La clave solo va hacia Python; de vuelta llega únicamente el estado. */
+  const $ = (id) => document.getElementById(id);
+  const ESTADOS = {
+    guardada: ["guardada", "Clave guardada"],
+    guardada_sin_vaciar: ["falta", "Guardada. Vacía tú el portapapeles"],
+    falta: ["falta", "Falta la clave"],
+    error: ["error", "No se pudo. Revisa la clave"],
+  };
+
+  async function pedir(funcion, ...datos) {
+    let estado = "error";
+    try { estado = await window.pywebview.api[funcion]("anthropic", ...datos); } catch {}
+    const [tipo, texto] = ESTADOS[estado] || ESTADOS.error;
+    $("estado").dataset.tipo = tipo;
+    $("estado").textContent = texto;
+  }
+
+  $("abrir").onclick = () => { $("config").showModal(); pedir("estado_clave"); };
+  $("config").onclose = () => { $("clave").value = ""; };
+  $("borrar").onclick = () => {
+    if (confirm("¿Borrar la clave guardada?")) pedir("guardar_clave", "");
+  };
+  $("form-clave").onsubmit = (evento) => {
+    if (evento.submitter && evento.submitter.value === "cerrar") return;
+    evento.preventDefault();
+    const clave = $("clave").value;
+    $("clave").value = "";
+    pedir("guardar_clave", clave);
+  };
+</script>
 </body>
 </html>

@@ -26,7 +26,7 @@ def test_cerebro_se_importa():
 
 def test_hud_pinta_estado_y_respuesta():
     hud = main.HUD.read_text(encoding="utf-8")
-    for tipo in ("estado", "respuesta_chat", "aviso", "gasto"):
+    for tipo in ("estado", "respuesta_chat", "aviso", "gasto", "escena", "pensamiento", "registro"):
         assert f'msg.tipo === "{tipo}"' in hud
     assert 'id="frase"' in hud
 
@@ -84,16 +84,31 @@ def test_mover_descarta_lo_que_llega_tarde(tmp_path):
     assert api._ventana.hecho == [("move", 10, 10), ("move", 20, 20)]
 
 
-def test_simulador_hace_el_ciclo_sin_ia(tmp_path, monkeypatch):
+def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monkeypatch):
     import simulador
-    from cerebro import claude, claves, coordinador
+    from cerebro import claude, claves
     from test_coordinador import Ventana
     monkeypatch.setattr(claude, "Suscripcion", simulador.Falsa)
     monkeypatch.setattr(simulador.time, "sleep", lambda _: None)
     api = main.Api(claves.Almacen(tmp_path / "claves.json"))
     api._ventana = Ventana()
-    api.enviar({"tipo": "mensaje", "texto": "hola"})
-    assert api._ventana.recibidos == [coordinador.PENSANDO,
-                                      {"tipo": "respuesta_chat", "texto": "Simulador: recibí «hola»"},
-                                      api._coordinador.gasto(), coordinador.EN_ESPERA]
+    api._coordinador = simulador.Encargo(api._emitir, api._coordinador.gasto)
+    recibidos = api._ventana.recibidos
+
+    def enviar(**mensaje):
+        """Devuelve las escenas que provoca el mensaje."""
+        antes = len(recibidos)
+        api.enviar(mensaje)
+        return [m["nombre"] for m in recibidos[antes:] if m["tipo"] == "escena"]
+
+    assert enviar(tipo="mensaje", texto="una lista") == ["pensar", "ficha"]
+    assert enviar(tipo="respuesta", a="equipo", opcion="crear") == []  # no es lo que espera
+    assert enviar(tipo="respuesta", a="ficha", opcion="cambiar") == []
+    assert enviar(tipo="mensaje", texto="en azul") == ["ficha"]
+    assert enviar(tipo="respuesta", a="ficha", opcion="vale") == ["equipo"]
+    assert enviar(tipo="respuesta", a="equipo", opcion="crear") == ["construir", "listo"]
+    assert enviar(tipo="respuesta", a="listo", opcion="cambios") == []
+    assert enviar(tipo="mensaje", texto="más grande") == ["construir", "listo"]  # es un cambio, no otro encargo
+    assert enviar(tipo="respuesta", a="listo", opcion="nuevo") == ["reposo"]
+    assert {m["tipo"] for m in recibidos} == {"estado", "escena", "pensamiento", "registro", "respuesta_chat", "gasto"}
     assert api.comprobar_conexion() == "listo"

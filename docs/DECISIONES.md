@@ -84,3 +84,12 @@
 - **La frase de reposo («Te escucho. Escribe abajo.») la pone el HUD** cuando llega EN ESPERA sin frase, para no tocar `cerebro/` en un cambio de aspecto.
 - **El cerebro es lo único que encoge**, para que a 900×600 y con una respuesta larga la barra de chat siga dentro de la ventana.
 - **Fuera de esta tarea:** pasos, autonomía, avisos flotantes, sugerencias y micrófono de la maqueta.
+
+## 2026-12-07 — Tarea 2.2: escenas, pensamientos y registro
+
+- **Los campos de `datos` y las opciones de los botones están en `CONTRATO.md`**, para que el cerebro y el HUD no los adivinen.
+- **El HUD solo enseña lo que llega:** no mete retrasos ni inventa pasos. Guarda a la vista los 4 últimos pensamientos y las 4 últimas líneas de registro.
+- **Dos columnas que encogen, sin apilarse:** cabe a 900×600 y no hace falta otra disposición. Por debajo de 1400 px los pasos bajan a una segunda línea de la cabecera.
+- **Los pasos pendientes van en `#6F8596`**, no en el `#4E6676` de la maqueta, que casi no se lee.
+- **El simulador sustituye al coordinador** por un guion fijo que espera a los botones. `cerebro/` y `main.py` no cambian.
+- **Fuera de esta tarea:** `progreso`, `aprobaciones`, autonomía con cuenta atrás, voz y el botón «Abrir».

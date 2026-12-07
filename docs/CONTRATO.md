@@ -24,6 +24,19 @@ El cerebro y el HUD solo se hablan con estos mensajes, en JSON: `{"tipo": "...",
 | `respuesta` | `a` (lo que se responde, p. ej. `ficha`), `opcion`, `texto` | `{"tipo":"respuesta","a":"ficha","opcion":"vale"}` |
 | `aprobar` | `id`, `si` | `{"tipo":"aprobar","id":"a1","si":true}` |
 
+### `datos` de cada `escena`
+
+Todos son texto salvo los indicados. Todos son opcionales: lo que no llega no se pinta.
+
+| `nombre` | campos de `datos` | botones del HUD (`respuesta` con `a` = nombre de la escena) |
+|---|---|---|
+| `reposo` | ninguno | — |
+| `pensar` | `peticion` (si falta, el HUD enseña lo último que escribió el usuario) | — |
+| `ficha` | `entendido`, `supuesto`, `ideas`, `no_hare` | `vale`, `cambiar` (el cambio se escribe después como `mensaje`) |
+| `equipo` | `texto`, `agentes` (lista de `nombre`, `para`), `pregunta` (sí/no: solo con sí hay botones) | `crear`, `no` |
+| `construir` | ninguno | — |
+| `listo` | `titulo`, `texto` | `cambios` (el cambio se escribe después como `mensaje`), `nuevo` |
+
 Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje) y `EN ESPERA` (al terminar, también si falla).
 
 `gasto` se envía al abrir la ventana y tras atender cada mensaje, antes de `EN ESPERA`.

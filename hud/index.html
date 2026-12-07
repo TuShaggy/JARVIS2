@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S.</title>
+<!-- shortcut: letras desde Google Fonts como la maqueta; sin internet usa las de reserva. Incluirlas en hud/ si molesta. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #04070D;
+    color: #DCE9F2;
+    font-family: Inter, "Segoe UI", sans-serif;
+    display: grid;
+    place-items: center;
+  }
+  main { text-align: center; animation: entrar 0.7s ease-out both; }
+  .nucleo {
+    width: 14px; height: 14px; margin: 0 auto 28px;
+    border-radius: 50%;
+    background: #7FE7EE;
+    box-shadow: 0 0 24px #7FE7EE;
+    animation: respirar 4s ease-in-out infinite;
+  }
+  h1 {
+    margin: 0;
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 600; font-size: 28px;
+    letter-spacing: 0.32em;
+    color: #7FE7EE;
+  }
+  .etiqueta {
+    margin-top: 14px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 11px; letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #6F8596;
+  }
+  @keyframes respirar { 50% { opacity: 0.45; transform: scale(0.8); } }
+  @keyframes entrar { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="nucleo" aria-hidden="true"></div>
+  <h1>J.A.R.V.I.S.</h1>
+  <p class="etiqueta" role="status">00 // En espera</p>
+</main>
+</body>
+</html>

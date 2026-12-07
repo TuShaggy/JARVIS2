@@ -12,3 +12,11 @@
 - **Una sola IA a la vez:** nunca Claude junto con otra IA.
 - **Toda función nueva lleva su cambio en el HUD.**
 - **Herramientas, paquetes de terceros y extensiones:** se decide en cada caso; las que hagan falta, sin más.
+
+## 2026-12-07 — Tarea 1.1: entorno y ventana
+
+- **Ventana con pywebview (confirmado).** Funciona en Windows con el motor Edge. Arranque en `main.py` de la raíz, no en `cerebro/`, para que el cerebro no dependa de la ventana.
+- **Python 3.13 en `D:\IA\herramientas\python313`**, fuera del PATH y sin ser el Python por defecto (ese sigue siendo el 3.15). Porque pywebview necesita `pythonnet` en Windows y la 3.15 es demasiado nueva para darlo por seguro. Instalado solo desde python.org. El `.venv` vive dentro de JARVIS2.
+- **Python del JARVIS viejo movido a `D:\IA\herramientas\python312`**, para tener todos los Python juntos y fuera de los proyectos.
+- **Sin el servidor MCP `jarvis_mcp`** del JARVIS viejo: se quitó de la configuración global de Claude Code para no mezclar los dos JARVIS.
+- **Versiones fijadas en `requirements.txt`**, para que una actualización no rompa la ventana sin avisar.

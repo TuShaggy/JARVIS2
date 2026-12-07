@@ -11,7 +11,7 @@ Una fase no empieza hasta que la anterior funciona y el usuario la ha usado. Una
 
 Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 
-- [ ] 1.1 Estructura del proyecto: entorno de Python, `cerebro/` y `hud/` vacíos que arrancan, ventana de escritorio (ver DECISIONES: pywebview) y pruebas que pasan.
+- [x] 1.1 Estructura del proyecto: entorno de Python, `cerebro/` y `hud/` vacíos que arrancan, ventana de escritorio (ver DECISIONES: pywebview) y pruebas que pasan.
 - [ ] 1.2 Claves: traer el guardado cifrado del JARVIS viejo (`PIEZAS_REUTILIZABLES.md`) y una pantalla mínima para pegarlas. Prueba de que ninguna clave aparece en registros.
 - [ ] 1.3 Conexión con Claude: reutilizar la del JARVIS viejo, comprobando que cumple las condiciones de uso de Anthropic. Un solo proveedor activo a la vez.
 - [ ] 1.4 Coordinador: responde por la barra de chat con Sonnet. Historial completo guardado, también lo que hacen las herramientas.

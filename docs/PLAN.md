@@ -36,3 +36,18 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 
 - [ ] 4.1 Dictado y voz (traer del JARVIS viejo).
 - [ ] 4.2 Memoria y Secretario: guardar y ordenar ideas e información.
+
+## Fase 5 — Conexiones
+
+Cada conexión llega como agente o función, con su cambio en el HUD y su clave en `cerebro/claves.py`. No se copian claves del JARVIS viejo: se vuelven a pegar en Configuración.
+
+- [ ] 5.1 Correo Proton (Bridge).
+- [ ] 5.2 Calendario Proton.
+- [ ] 5.3 GitHub.
+- [ ] 5.4 Búsqueda web.
+- [ ] 5.5 Voz en la nube.
+
+## Ideas para más adelante
+
+- Perfiles de usuario: inicio de sesión en JARVIS y, en cada perfil, sus conexiones y claves cifradas (pensado para comercializarlo; cada usuario con su propia clave de API).
+- En Configuración, para Proton, poner "contraseña de Bridge" en vez de "clave".

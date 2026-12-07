@@ -20,3 +20,4 @@
 - **Python del JARVIS viejo movido a `D:\IA\herramientas\python312`**, para tener todos los Python juntos y fuera de los proyectos.
 - **Sin el servidor MCP `jarvis_mcp`** del JARVIS viejo: se quitó de la configuración global de Claude Code para no mezclar los dos JARVIS.
 - **Versiones fijadas en `requirements.txt`**, para que una actualización no rompa la ventana sin avisar.
+- **El HUD no se conecta a internet:** las fuentes (con sus licencias OFL) van en `hud/fuentes/`. Así funciona sin conexión y no avisa a terceros al abrirse. Una prueba lo vigila.

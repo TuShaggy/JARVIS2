@@ -1,0 +1,23 @@
+# Claves y datos del usuario: nunca a git
+.env
+.env.*
+*.key
+*.pem
+secrets*.json
+claves*.json
+datos/
+data/
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Registros y temporales
+logs/
+*.log
+.DS_Store
+Thumbs.db

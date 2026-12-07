@@ -1,0 +1,30 @@
+# Contrato entre el cerebro y el HUD
+
+El cerebro y el HUD solo se hablan con estos mensajes, en JSON: `{"tipo": "...", ...datos}`. Un mensaje nuevo o un cambio aquí necesita una tarea en `PLAN.md`, y se hace en este orden: contrato → cerebro → HUD → pruebas.
+
+## Del cerebro al HUD
+
+| tipo | datos | ejemplo |
+|---|---|---|
+| `estado` | `etiqueta`, `frase` | `{"tipo":"estado","etiqueta":"PENSANDO","frase":"Analizando lo que me pides"}` |
+| `pensamiento` | `texto` | `{"tipo":"pensamiento","texto":"No me has dicho para quién: supongo que para ti."}` |
+| `respuesta_chat` | `texto` | `{"tipo":"respuesta_chat","texto":"Anoche no había nada pendiente."}` |
+| `escena` | `nombre` (`reposo`, `pensar`, `ficha`, `equipo`, `construir`, `listo`), `datos` | `{"tipo":"escena","nombre":"ficha","datos":{"entendido":"...","supuesto":"...","ideas":"...","no_hare":"..."}}` |
+| `progreso` | `tareas` (`nombre`, `estado`: `pendiente`, `en_curso`, `hecho`), `porcentaje` | `{"tipo":"progreso","porcentaje":50,"tareas":[{"nombre":"Montar la estructura","estado":"en_curso"}]}` |
+| `registro` | `hora`, `texto` | `{"tipo":"registro","hora":"16:02","texto":"Ficha aprobada"}` |
+| `aprobaciones` | `proyecto`, `items` (`id`, `que`, `por_que`, `coste`) | `{"tipo":"aprobaciones","proyecto":"...","items":[{"id":"a1","que":"Crear agente Diseñador","por_que":"Hace falta para las pantallas","coste":null}]}` |
+| `aviso` | `texto`, `nivel` (`info`, `hecho`, `fallo`) | `{"tipo":"aviso","texto":"Tu programa está listo","nivel":"hecho"}` |
+
+## Del HUD al cerebro
+
+| tipo | datos | ejemplo |
+|---|---|---|
+| `mensaje` | `texto`, `por_voz` | `{"tipo":"mensaje","texto":"Quiero hacer un programa","por_voz":false}` |
+| `respuesta` | `a` (lo que se responde, p. ej. `ficha`), `opcion`, `texto` | `{"tipo":"respuesta","a":"ficha","opcion":"vale"}` |
+| `aprobar` | `id`, `si` | `{"tipo":"aprobar","id":"a1","si":true}` |
+
+## Reglas
+
+- Ningún mensaje lleva claves, tokens ni contraseñas.
+- El HUD no decide nada: muestra lo que manda el cerebro y devuelve lo que hace el usuario.
+- El simulador de `pruebas/` envía estos mismos mensajes para probar el HUD sin gastar IA.

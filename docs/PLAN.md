@@ -1,0 +1,38 @@
+# Plan
+
+Una fase no empieza hasta que la anterior funciona y el usuario la ha usado. Una tarea por sesión.
+
+## Fase 0 — Diseño ✅
+
+- [x] Maqueta del HUD de una sola ventana (`docs/diseno/maqueta/`)
+- [x] Estilo, contrato y decisiones escritos
+
+## Fase 1 — El cerebro responde
+
+Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
+
+- [ ] 1.1 Estructura del proyecto: entorno de Python, `cerebro/` y `hud/` vacíos que arrancan, ventana de escritorio (ver DECISIONES: pywebview) y pruebas que pasan.
+- [ ] 1.2 Claves: traer el guardado cifrado del JARVIS viejo (`PIEZAS_REUTILIZABLES.md`) y una pantalla mínima para pegarlas. Prueba de que ninguna clave aparece en registros.
+- [ ] 1.3 Conexión con Claude: reutilizar la del JARVIS viejo, comprobando que cumple las condiciones de uso de Anthropic. Un solo proveedor activo a la vez.
+- [ ] 1.4 Coordinador: responde por la barra de chat con Sonnet. Historial completo guardado, también lo que hacen las herramientas.
+- [ ] 1.5 Contrato mínimo: el cerebro envía `estado` y `respuesta_chat`; el HUD los muestra. Simulador en `pruebas/`.
+- [ ] 1.6 Registro de gasto por mensaje y tope diario.
+
+## Fase 2 — El HUD de la maqueta
+
+- [ ] 2.1 Reposo: cerebro en grande y barra de chat, según `ESTILO.md`.
+- [ ] 2.2 Escenas que cambian con `escena`, y el «qué está haciendo» con `estado`, `pensamiento` y `registro`.
+- [ ] 2.3 Cerebro 3D real (WebGL), que se acelera cuando piensa.
+- [ ] 2.4 Simulador completo: reproduce un encargo de principio a fin sin gastar IA.
+
+## Fase 3 — Trabajar en proyectos
+
+- [ ] 3.1 Ficha antes de empezar.
+- [ ] 3.2 Bandeja de aprobaciones por proyecto.
+- [ ] 3.3 Fábrica de agentes: propone y crea agentes en `agentes/`.
+- [ ] 3.4 Progreso y aviso al terminar.
+
+## Fase 4 — Voz y memoria
+
+- [ ] 4.1 Dictado y voz (traer del JARVIS viejo).
+- [ ] 4.2 Memoria y Secretario: guardar y ordenar ideas e información.

@@ -13,9 +13,9 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 
 - [x] 1.1 Estructura del proyecto: entorno de Python, `cerebro/` y `hud/` vacíos que arrancan, ventana de escritorio (ver DECISIONES: pywebview) y pruebas que pasan.
 - [x] 1.2 Claves: traer el guardado cifrado del JARVIS viejo (`PIEZAS_REUTILIZABLES.md`) y una pantalla mínima para pegarlas. Prueba de que ninguna clave aparece en registros.
-- [ ] 1.3 Conexión con Claude: reutilizar la del JARVIS viejo, comprobando que cumple las condiciones de uso de Anthropic. Un solo proveedor activo a la vez.
+- [x] 1.3 Conexión con Claude: reutilizar la del JARVIS viejo, comprobando que cumple las condiciones de uso de Anthropic. Un solo proveedor activo a la vez.
 - [ ] 1.4 Coordinador: responde por la barra de chat con Sonnet. Historial completo guardado, también lo que hacen las herramientas.
-- [ ] 1.5 Contrato mínimo: el cerebro envía `estado` y `respuesta_chat`; el HUD los muestra. Simulador en `pruebas/`. Anotar en `CONTRATO.md` la excepción del canal de claves (`lista_claves` y `guardar_clave` en `main.py`, llamadas locales de pywebview que solo devuelven el estado).
+- [ ] 1.5 Contrato mínimo: el cerebro envía `estado` y `respuesta_chat`; el HUD los muestra. Simulador en `pruebas/`. Anotar en `CONTRATO.md` la excepción del canal de claves (`lista_claves`, `guardar_clave`, `conexion`, `elegir_proveedor` y `comprobar_conexion` en `main.py`, llamadas locales de pywebview que solo devuelven estados).
 - [ ] 1.6 Registro de gasto por mensaje y tope diario.
 
 ## Fase 2 — El HUD de la maqueta

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import webview
 
-from cerebro import claves, tapar
+from cerebro import claude, claves, tapar
 
 HUD = Path(__file__).parent / "hud" / "index.html"
 registro = logging.getLogger("jarvis")
@@ -26,13 +26,36 @@ def preparar_registro(carpeta):
 
 
 class Api:
-    """Lo único que el HUD puede llamar. No es parte del contrato: las claves no viajan en mensajes.
+    """Lo único que el HUD puede llamar: claves y conexión. No es parte del contrato: las claves no viajan en mensajes.
 
     pywebview expone todo atributo sin «_», así que el almacén tiene que ser privado.
     Ningún método devuelve la clave."""
 
     def __init__(self, almacen):
         self._almacen = almacen
+        self._ajustes = almacen.ruta.with_name("ajustes.json")
+
+    def conexion(self):
+        return {"proveedor": claude.leer_proveedor(self._ajustes),
+                "hay_clave": self._estado("anthropic") == "guardada"}
+
+    def elegir_proveedor(self, nombre):
+        try:
+            if nombre != "api" or self._almacen.hay("anthropic"):
+                claude.guardar_proveedor(self._ajustes, nombre)
+        except Exception:
+            registro.exception("No se pudo cambiar de conexión")
+        return self.conexion()
+
+    def comprobar_conexion(self):
+        """Estado de la conexión activa. No gasta nada."""
+        try:
+            if claude.leer_proveedor(self._ajustes) == "api":
+                return claude.Api(self._almacen.leer("anthropic")).comprobar()
+            return claude.Suscripcion().comprobar()
+        except Exception:
+            registro.exception("No se pudo comprobar la conexión")
+            return "error"
 
     def lista_claves(self):
         return [{"nombre": nombre, "etiqueta": etiqueta, "estado": self._estado(nombre)}
@@ -47,6 +70,9 @@ class Api:
 
     def guardar_clave(self, proveedor, texto):
         try:
+            # al quitar la clave (o poner la primera) se vuelve a la suscripción: la API solo se activa eligiéndola
+            if proveedor == "anthropic" and (not texto.strip() or not self._almacen.hay(proveedor)):
+                claude.guardar_proveedor(self._ajustes, "suscripcion")
             self._almacen.guardar(proveedor, texto)
             if texto.strip() and not claves.vaciar_portapapeles():
                 return "guardada_sin_vaciar"

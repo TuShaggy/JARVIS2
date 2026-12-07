@@ -37,3 +37,14 @@
 - **Lista fija en `claves.PROVEEDORES`** (hoy Anthropic y Proton), no nombres libres: el HUD se dibuja solo a partir de ella y no se puede guardar nada con un nombre inventado.
 - **Se aceptan contraseñas**: mínimo 8 caracteres, una sola línea, con espacios si hace falta. El registro tapa también su forma escapada.
 - **Toda clave o contraseña nueva pasa por `cerebro/claves.py`**, para tener un solo sitio cifrado y un solo filtro.
+
+## 2026-12-07 — Tarea 1.3: conexión con Claude
+
+- **Suscripción por defecto, con `claude -p`** (como el JARVIS viejo), para no gastar API. Para uso personal, con Claude Code sin modificar y tu propia sesión, la [página legal](https://code.claude.com/docs/en/legal-and-compliance) habla de «uso individual» y no lo prohíbe; la [página de soporte](https://support.claude.com/en/articles/15036540) dice que `claude -p` gasta de tus límites. **Riesgo:** nada lo permite con esas palabras, Anthropic escribe «for now» y puede aplicar restricciones sin avisar.
+- **La clave de API es opcional y está apagada.** Es la salida si lo anterior cambia. Elegirla pide confirmación y JARVIS nunca cambia a ella solo, ni al agotar el límite.
+- **Antes de cada uso se exige `authMethod = claude.ai`** (`claude auth status`), para no cobrar sin querer. JARVIS no lee las credenciales de Claude Code.
+- **`claude -p` va aislado:** sin tus ajustes, herramientas ni conectores MCP (`--strict-mcp-config`).
+- **Una llamada a la vez**, con un candado común a las dos conexiones.
+- **Sin herramientas todavía:** ninguna tarea las pide.
+- **Al borrar la clave de Anthropic, o guardar la primera, se vuelve a la suscripción:** la API solo se activa eligiéndola.
+- **Límite que JARVIS no controla:** si tienes activado el uso extra (créditos) en claude.ai, pasar el límite de la suscripción cobra. Para no pagar nunca, tenlo desactivado.

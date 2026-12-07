@@ -62,7 +62,16 @@
   dialog .estado { margin: 8px 0 12px; }
   .estado[data-tipo="guardada"] { color: #5FD39A; }
   .estado[data-tipo="falta"], .estado[data-tipo="error"] { color: #F2B45A; }
-  #cerrar { display: flex; justify-content: flex-end; }
+  #cerrar { display: flex; justify-content: flex-end; position: sticky; bottom: -24px; margin-bottom: -24px;
+    padding: 12px 0 24px; background: #04070D; }
+  dialog { color-scheme: dark; }
+  #conexion { border: 0; margin: 0 0 20px; min-width: 0; }
+  #conexion legend { float: left; width: 100%; padding: 0; }
+  .opcion { clear: both; display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; color: #DCE9F2; }
+  .opcion input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #7FE7EE; }
+  .opcion:has(:disabled) { color: #6F8596; }
+  .pista { margin: 0 0 4px 28px; font-size: 12px; color: #8FA6B6; }
+  #comprobar[aria-disabled="true"] { opacity: 0.5; cursor: default; }
   @keyframes respirar { 50% { opacity: 0.45; transform: scale(0.8); } }
   @keyframes entrar { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
@@ -76,7 +85,16 @@
 </main>
 <button id="abrir" type="button">Configuración</button>
 <dialog id="config" aria-labelledby="config-titulo">
-  <p class="etiqueta" id="config-titulo">Configuración // Claves</p>
+  <p class="etiqueta" id="config-titulo">Configuración</p>
+  <fieldset class="fila" id="conexion">
+    <legend class="etiqueta">01 // Conexión con Claude</legend>
+    <label class="opcion"><input type="radio" name="proveedor" value="suscripcion"> Tu suscripción (por defecto)</label>
+    <label class="opcion"><input type="radio" name="proveedor" value="api" aria-describedby="pista-api" disabled> Clave de API (de pago)</label>
+    <p class="pista" id="pista-api">Guarda abajo tu clave de Anthropic</p>
+    <p class="etiqueta estado" id="estado-conexion" role="status"></p>
+    <button type="button" id="comprobar">Comprobar</button>
+  </fieldset>
+  <p class="etiqueta">02 // Claves</p>
   <div id="claves"></div>
   <p class="etiqueta estado" id="aviso" role="status" data-tipo="error"></p>
   <form method="dialog" id="cerrar"><button>Cerrar</button></form>
@@ -102,6 +120,59 @@
     error: ["error", "No se pudo. Mínimo 8 caracteres, una línea"],
   };
 
+  const CONEXION = {
+    comprobando: ["", "Comprobando…"],
+    listo_suscripcion: ["guardada", "Listo. Usas tu suscripción"],
+    listo_api: ["guardada", "Listo. Usas tu clave de API (de pago)"],
+    sin_claude_code: ["falta", "Claude Code no está instalado"],
+    sin_sesion: ["falta", "Sin sesión. Entra en Claude Code"],
+    no_es_suscripcion: ["error", "Rechazado: Claude Code usa clave o token"],
+    falta_clave: ["falta", "Falta la clave de Anthropic"],
+    clave_no_valida: ["error", "Anthropic rechaza la clave"],
+    sin_conexion: ["falta", "Sin conexión. Revisa internet"],
+    limite: ["falta", "Límite de uso. Prueba más tarde"],
+    error: ["error", "No se pudo comprobar"],
+  };
+  const radios = document.querySelectorAll('input[name="proveedor"]');
+  let vuelta = 0;  // una respuesta antigua que llegue tarde se descarta
+
+  async function conexion(elegido) {
+    const esta = ++vuelta;
+    const pon = (clave) => {
+      const [tipo, texto] = CONEXION[clave] || CONEXION.error;
+      $("estado-conexion").dataset.tipo = tipo;
+      $("estado-conexion").textContent = texto;
+    };
+    pon("comprobando");
+    $("comprobar").setAttribute("aria-disabled", "true");
+    let estado = "error", proveedor;
+    try {
+      const api = window.pywebview.api;
+      const actual = elegido ? await api.elegir_proveedor(elegido) : await api.conexion();
+      if (esta !== vuelta) return;
+      proveedor = actual.proveedor;
+      for (const radio of radios) {
+        radio.checked = radio.value === proveedor;
+        if (radio.value === "api") radio.disabled = !actual.hay_clave;
+      }
+      $("pista-api").hidden = actual.hay_clave;
+      estado = await api.comprobar_conexion();
+    } catch {}
+    if (esta !== vuelta) return;
+    pon(estado === "listo" ? "listo_" + proveedor : estado);
+    $("comprobar").removeAttribute("aria-disabled");
+  }
+
+  for (const radio of radios) {
+    radio.onchange = () => {
+      if (radio.value === "api" && !confirm("Con la clave de API pagas por cada uso. ¿Usarla?")) return conexion();
+      conexion(radio.value);
+    };
+  }
+  $("comprobar").onclick = () => {
+    if (!$("comprobar").hasAttribute("aria-disabled")) conexion();
+  };
+
   function pintar(donde, estado) {
     const [tipo, texto] = ESTADOS[estado] || ESTADOS.error;
     donde.dataset.tipo = tipo;
@@ -119,6 +190,7 @@
       let nuevo = "error";
       try { nuevo = await window.pywebview.api.guardar_clave(nombre, clave); } catch {}
       pintar(linea, nuevo);
+      if (nombre === "anthropic") conexion();
     }
     form.querySelector(".borrar").onclick = () => {
       if (confirm(`¿Borrar la clave de ${etiqueta}?`)) guardar("");
@@ -136,6 +208,7 @@
     $("claves").replaceChildren();
     $("aviso").textContent = "";
     $("config").showModal();
+    conexion();
     try {
       const lista = await window.pywebview.api.lista_claves();
       $("claves").replaceChildren(...lista.map(fila));

@@ -51,3 +51,7 @@ Cada conexión llega como agente o función, con su cambio en el HUD y su clave 
 
 - Perfiles de usuario: inicio de sesión en JARVIS y, en cada perfil, sus conexiones y claves cifradas (pensado para comercializarlo; cada usuario con su propia clave de API).
 - En Configuración, para Proton, poner "contraseña de Bridge" en vez de "clave".
+- Mostrar páginas web en el HUD con animación.
+- Ver carpetas como árbol con sus ramas.
+- Reproducir vídeos en el HUD.
+- Modo escritorio: la bola de JARVIS flotando sobre el escritorio cuando no está en grande (para jugar o navegar).

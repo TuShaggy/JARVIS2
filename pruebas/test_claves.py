@@ -67,6 +67,32 @@ def test_cada_clave_se_guarda_y_se_borra_por_separado(almacen, log):
     assert uuid_de(dos) not in str(api.lista_claves())
 
 
+@pytest.mark.parametrize("primera, segunda", [("anthropic", "proton"), ("proton", "anthropic")])
+def test_dos_claves_se_guardan_se_tapan_y_se_borran_por_separado(almacen, log, primera, segunda):
+    # sin forma de clave: solo se tapan si se recuerda su valor exacto
+    valores = {primera: clave_falsa("sinforma"), segunda: clave_falsa("sinforma")}
+    registro = logging.getLogger("jarvis")
+
+    def apuntar(nombre):
+        registro.error("%s=<%s>", nombre, valores[nombre])
+        return log.read_text(encoding="utf-8").splitlines()[-1]
+
+    almacen.guardar(primera, valores[primera])
+    assert not almacen.hay(segunda)
+    assert apuntar(primera).endswith(f"{primera}=<{tapar.OCULTO}>")
+    assert valores[segunda] in apuntar(segunda)  # aún sin guardar: guardar una no tapa la otra
+    almacen.guardar(segunda, valores[segunda])
+    assert apuntar(segunda).endswith(f"{segunda}=<{tapar.OCULTO}>")
+
+    almacen.guardar(primera, "")
+    assert not almacen.hay(primera)
+    assert almacen.leer(segunda) == valores[segunda]
+    for nombre in valores:  # borrada o no, sigue tapada hasta cerrar JARVIS
+        assert apuntar(nombre).endswith(f"{nombre}=<{tapar.OCULTO}>")
+    almacen.guardar(segunda, "")
+    assert not almacen.hay(segunda)
+
+
 def uuid_de(clave):
     return clave.split()[-1]
 

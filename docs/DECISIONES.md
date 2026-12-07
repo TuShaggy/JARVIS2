@@ -57,3 +57,10 @@
 - **A Claude solo van los últimos 20 mensajes**, porque `claude -p` reenvía toda la conversación en cada llamada. El historial completo queda en disco.
 - **Un mensaje cada vez** en el coordinador, para que el historial no se cruce.
 - **Provisional hasta la 1.5:** el HUD cambia él mismo la etiqueta a «Pensando» mientras espera. Cuando exista `estado`, la pondrá el cerebro.
+
+## 2026-12-07 — Tarea 1.5: contrato mínimo
+
+- **El cerebro empuja los mensajes** con `evaluate_js("recibir(...)")` en el momento en que pasa cada cosa. Si se devolvieran todos al final, no se podría avisar de PENSANDO antes de responder. Es el mismo canal que usarán `escena`, `progreso` y `registro`.
+- **`api.enviar` ya no devuelve nada.** Se retira lo provisional de la 1.4: el HUD ya no pone la etiqueta él solo. Solo si no puede hablar con el cerebro pinta él un aviso y EN ESPERA.
+- **EN ESPERA va siempre al final** (en un `finally`), aunque algo falle, para que el HUD nunca se quede en PENSANDO.
+- **Simulador en `pruebas/simulador.py`:** el HUD real con una conexión falsa y datos en una carpeta temporal. No usa IA ni tus claves.

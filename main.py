@@ -1,4 +1,5 @@
 """Arranque de JARVIS 2: abre la ventana de escritorio con el HUD."""
+import json
 import logging
 from pathlib import Path
 
@@ -27,16 +28,21 @@ def preparar_registro(carpeta):
 
 class Api:
     """Lo único que el HUD puede llamar: claves, conexión y `enviar`. Solo `enviar` lleva mensajes del contrato;
-    lo demás no, porque las claves no viajan en mensajes.
+    lo demás no, porque las claves no viajan en mensajes (ver CONTRATO.md, «Excepción: canal de claves»).
 
-    pywebview expone todo atributo sin «_», así que el almacén tiene que ser privado.
+    pywebview expone todo atributo sin «_», así que el almacén y la ventana tienen que ser privados.
     Ningún método devuelve la clave."""
 
     def __init__(self, almacen):
         self._almacen = almacen
         self._ajustes = almacen.ruta.with_name("ajustes.json")
+        self._ventana = None  # la pone abrir()
         historial = coordinador.Historial(almacen.ruta.with_name("historial.jsonl"))
-        self._coordinador = coordinador.Coordinador(self._conexion, historial)
+        self._coordinador = coordinador.Coordinador(self._conexion, historial, self._emitir)
+
+    def _emitir(self, mensaje):
+        """Lleva un mensaje del contrato al HUD. json.dumps da un literal de JS seguro."""
+        self._ventana.evaluate_js(f"recibir({json.dumps(mensaje)})")
 
     def conexion(self):
         return {"proveedor": claude.leer_proveedor(self._ajustes),
@@ -64,12 +70,12 @@ class Api:
             return "error"
 
     def enviar(self, mensaje):
-        """Un mensaje del contrato hacia el cerebro; devuelve los mensajes del contrato que contesta."""
+        """Un mensaje del contrato hacia el cerebro. No devuelve nada: lo que contesta llega por `recibir`."""
         try:
-            return self._coordinador.atender(mensaje)
+            self._coordinador.atender(mensaje)
         except Exception:
             registro.exception("El coordinador no pudo atender el mensaje")
-            return [{"tipo": "aviso", "nivel": "fallo", "texto": "Algo ha fallado. Está en el registro."}]
+            self._emitir({"tipo": "aviso", "nivel": "fallo", "texto": "Algo ha fallado. Está en el registro."})
 
     def lista_claves(self):
         return [{"nombre": nombre, "etiqueta": etiqueta, "estado": self._estado(nombre)}
@@ -104,8 +110,13 @@ def main():
             almacen.leer(proveedor)  # para que el registro tape su valor exacto desde el principio
         except Exception:  # una estropeada no deja sin tapar las demás
             registro.exception("No se pudo leer la clave «%s»", proveedor)
-    webview.create_window(
-        "J.A.R.V.I.S.", HUD.as_uri(), js_api=Api(almacen),
+    abrir(Api(almacen))
+
+
+def abrir(api):
+    """Abre la ventana del HUD con esta Api y se queda en ella hasta que se cierra."""
+    api._ventana = webview.create_window(
+        "J.A.R.V.I.S.", HUD.as_uri(), js_api=api,
         width=1280, height=800, min_size=(900, 600),
         background_color="#04070D",  # evita el destello blanco al abrir
     )

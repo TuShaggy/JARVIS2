@@ -1,6 +1,6 @@
 """Coordinador: recibe los mensajes del chat, contesta con Claude y lo apunta todo en el historial.
 
-Habla solo con mensajes de docs/CONTRATO.md: entra `mensaje` y salen `respuesta_chat` o `aviso`."""
+Habla solo con mensajes de docs/CONTRATO.md: entra `mensaje` y salen `estado`, `respuesta_chat` o `aviso`."""
 from datetime import datetime
 import json
 from pathlib import Path
@@ -51,26 +51,39 @@ class Historial:
         return hechos[-n:]
 
 
+PENSANDO = {"tipo": "estado", "etiqueta": "PENSANDO", "frase": "Pensando lo que me pides"}
+EN_ESPERA = {"tipo": "estado", "etiqueta": "EN ESPERA", "frase": ""}
+
+
 class Coordinador:
-    def __init__(self, conexion, historial, sistema=instrucciones):
-        self._conexion, self._historial, self._sistema = conexion, historial, sistema
+    def __init__(self, conexion, historial, emitir, sistema=instrucciones):
+        """emitir(mensaje) lleva cada mensaje del contrato al HUD en cuanto ocurre."""
+        self._conexion, self._historial, self._emitir, self._sistema = conexion, historial, emitir, sistema
         self._candado = threading.Lock()  # un mensaje cada vez, para que el historial no se cruce
 
     def atender(self, mensaje):
         if not (isinstance(mensaje, dict) and mensaje.get("tipo") == "mensaje"
                 and isinstance(mensaje.get("texto"), str) and mensaje["texto"].strip()):
-            return [_fallo("No he entendido ese mensaje.")]
+            self._emitir(_fallo("No he entendido ese mensaje."))
+            return
         with self._candado:
-            self._historial.anotar("usuario", mensaje["texto"].strip(), por_voz=bool(mensaje.get("por_voz")))
+            self._emitir(PENSANDO)
             try:
-                texto, gasto = self._conexion().responder(self._sistema(), self._conversacion())
-            except claude.ErrorClaude as exc:
-                return [_fallo(self._historial.anotar("error", str(exc), estado=exc.estado))]
-            except Exception as exc:
-                self._historial.anotar("error", type(exc).__name__)  # para que no quede una pregunta sin rastro
-                raise
-            texto = self._historial.anotar("jarvis", texto, modelo=claude.MODELO, gasto=gasto)
-        return [{"tipo": "respuesta_chat", "texto": texto}]
+                self._emitir(self._responder(mensaje))
+            finally:
+                self._emitir(EN_ESPERA)
+
+    def _responder(self, mensaje):
+        self._historial.anotar("usuario", mensaje["texto"].strip(), por_voz=bool(mensaje.get("por_voz")))
+        try:
+            texto, gasto = self._conexion().responder(self._sistema(), self._conversacion())
+        except claude.ErrorClaude as exc:
+            return _fallo(self._historial.anotar("error", str(exc), estado=exc.estado))
+        except Exception as exc:
+            self._historial.anotar("error", type(exc).__name__)  # para que no quede una pregunta sin rastro
+            raise
+        texto = self._historial.anotar("jarvis", texto, modelo=claude.MODELO, gasto=gasto)
+        return {"tipo": "respuesta_chat", "texto": texto}
 
     def _conversacion(self):
         """Lo último de la charla, ya tapado: ninguna clave llega a Claude."""

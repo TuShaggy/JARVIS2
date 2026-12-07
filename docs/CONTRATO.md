@@ -23,6 +23,17 @@ El cerebro y el HUD solo se hablan con estos mensajes, en JSON: `{"tipo": "...",
 | `respuesta` | `a` (lo que se responde, p. ej. `ficha`), `opcion`, `texto` | `{"tipo":"respuesta","a":"ficha","opcion":"vale"}` |
 | `aprobar` | `id`, `si` | `{"tipo":"aprobar","id":"a1","si":true}` |
 
+Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje) y `EN ESPERA` (al terminar, también si falla).
+
+## Cómo viajan
+
+- Cerebro → HUD: el cerebro llama a `recibir(mensaje)` del HUD con `evaluate_js` de pywebview, en el momento en que pasa cada cosa.
+- HUD → cerebro: el HUD llama a `api.enviar(mensaje)`. No devuelve nada: lo que contesta el cerebro llega por `recibir`.
+
+## Excepción: canal de claves
+
+`lista_claves`, `guardar_clave`, `conexion`, `elegir_proveedor` y `comprobar_conexion` (en `main.py`) son llamadas locales de pywebview fuera de este contrato, porque las claves no viajan en mensajes. La clave solo va del HUD a Python; de vuelta solo llegan estados (`guardada`, `falta`, `listo`…), nunca la clave.
+
 ## Reglas
 
 - Ningún mensaje lleva claves, tokens ni contraseñas.

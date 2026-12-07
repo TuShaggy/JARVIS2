@@ -42,6 +42,7 @@
     text-transform: uppercase;
     color: #6F8596;
   }
+  #frase { min-height: 21px; margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #8FA6B6; }
   button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; cursor: pointer;
     font: 500 14px Inter, "Segoe UI", sans-serif; color: #DCE9F2; background: rgba(143,166,182,0.14); }
   button.principal { background: #7FE7EE; color: #04070D; }
@@ -94,6 +95,7 @@
   <div class="nucleo" aria-hidden="true"></div>
   <h1>J.A.R.V.I.S.</h1>
   <p class="etiqueta" id="estado" role="status">00 // En espera</p>
+  <p id="frase"></p>
 </main>
 <form id="chat" autocomplete="off">
   <p id="pregunta"></p>
@@ -238,9 +240,13 @@
   };
   $("config").onclose = () => { $("claves").replaceChildren(); };  // no queda nada escrito
 
-  /* Chat: el HUD manda `mensaje` y pinta lo que devuelve el cerebro (mensajes de CONTRATO.md). */
+  /* Chat: el HUD manda `mensaje` con api.enviar; el cerebro llama a recibir() con cada mensaje de CONTRATO.md. */
   function recibir(msg) {
-    if (msg.tipo === "respuesta_chat") $("respuesta").textContent = msg.texto;
+    if (msg.tipo === "estado") {
+      $("estado").textContent = "00 // " + msg.etiqueta;
+      $("frase").textContent = msg.frase || "";
+    }
+    else if (msg.tipo === "respuesta_chat") $("respuesta").textContent = msg.texto;
     else if (msg.tipo === "aviso") $("fallo").textContent = msg.texto;
   }
 
@@ -251,13 +257,13 @@
     $("pregunta").textContent = texto;
     $("respuesta").textContent = $("fallo").textContent = $("mensaje").value = "";
     $("mensaje").disabled = $("enviar").disabled = true;
-    $("estado").textContent = "00 // Pensando";
     try {
-      const respuesta = await window.pywebview.api.enviar({ tipo: "mensaje", texto, por_voz: false });
-      respuesta.forEach(recibir);
-    } catch { recibir({ tipo: "aviso", texto: "No se pudo hablar con el cerebro" }); }
+      await window.pywebview.api.enviar({ tipo: "mensaje", texto, por_voz: false });
+    } catch {  // el cerebro no puede contestar: lo dice el HUD
+      recibir({ tipo: "aviso", texto: "No se pudo hablar con el cerebro" });
+      recibir({ tipo: "estado", etiqueta: "EN ESPERA", frase: "" });
+    }
     $("mensaje").disabled = $("enviar").disabled = false;
-    $("estado").textContent = "00 // En espera";
     $("mensaje").focus();
   };
 </script>

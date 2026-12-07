@@ -1,6 +1,7 @@
 """Arranque de JARVIS 2: abre la ventana de escritorio con el HUD."""
 import json
 import logging
+import threading
 from pathlib import Path
 
 import webview
@@ -37,7 +38,9 @@ class Api:
         self._almacen = almacen
         self._ajustes = almacen.ruta.with_name("ajustes.json")
         self._ventana = None  # la pone abrir()
-        self._maximizada = False  # la mantienen al día los eventos de la ventana (ver abrir)
+        self._maximizada = False  # solo la cambian los avisos de Windows (_al_cambiar_ventana)
+        self._candado_mover = threading.Lock()
+        self._ultimo_movimiento = 0.0
         historial = coordinador.Historial(almacen.ruta.with_name("historial.jsonl"))
         self._coordinador = coordinador.Coordinador(self._conexion, historial, self._emitir)
 
@@ -87,13 +90,35 @@ class Api:
         self._ventana.minimize()
 
     def alternar_maximizar(self):
-        """Maximiza o restaura. Devuelve si queda maximizada, para el icono del HUD."""
+        """Maximiza o restaura. El icono del HUD cambia cuando Windows avisa, no aquí."""
         if self._maximizada:
             self._ventana.restore()
         else:
             self._ventana.maximize()
-        self._maximizada = not self._maximizada
-        return self._maximizada
+
+    def _al_cambiar_ventana(self, maximizada):
+        """Windows avisa de que la ventana se maximizó o se restauró (también con Win+flechas o desde la barra de tareas).
+        Es la única fuente del estado: antes se invertía también al pulsar, y como pywebview avisa desde otro hilo,
+        los dos cambios se pisaban y hacían falta varios clics."""
+        self._maximizada = maximizada
+        self._ventana.evaluate_js(f"ventanaMaximizada({json.dumps(maximizada)})")
+
+    def restaurar_bajo_raton(self, proporcion, x_raton, y):
+        """Arrastrar la ventana maximizada la restaura, como en Windows: queda bajo el ratón en la misma
+        proporción del ancho. Devuelve a cuántos píxeles del borde izquierdo queda el ratón."""
+        self._ventana.restore()
+        x = round(proporcion * self._ventana.width)
+        self._ventana.move(x_raton - x, y)
+        return x
+
+    def mover(self, x, y, cuando):
+        """Mueve la ventana al arrastrar la cabecera. Cada llamada del HUD llega en su propio hilo y pueden
+        adelantarse: se descarta la que sea más antigua (`cuando`, hora del evento) que la última aplicada."""
+        with self._candado_mover:
+            if cuando < self._ultimo_movimiento:
+                return
+            self._ultimo_movimiento = cuando
+            self._ventana.move(x, y)
 
     def cerrar(self):
         self._ventana.destroy()
@@ -140,13 +165,13 @@ def abrir(api):
         "J.A.R.V.I.S.", HUD.as_uri(), js_api=api,
         width=1280, height=800, min_size=(900, 600),
         background_color="#04070D",  # evita el destello blanco al abrir
-        frameless=True, easy_drag=False,  # sin barra de Windows; se arrastra solo desde la cabecera del HUD
+        frameless=True, easy_drag=False,  # sin barra de Windows; el HUD arrastra desde su cabecera (ver mover)
     )
-    # los botones dentro de la cabecera (pywebview-drag-region) no arrastran
-    webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True
     api._ventana.events.loaded += api._al_cargar
-    api._ventana.events.maximized += lambda: setattr(api, "_maximizada", True)
-    api._ventana.events.restored += lambda: setattr(api, "_maximizada", False)
+    # maximized=True en create_window la deja desplazada y en parte fuera de la pantalla: se maximiza ya mostrada
+    api._ventana.events.shown += api._ventana.maximize
+    api._ventana.events.maximized += lambda: api._al_cambiar_ventana(True)
+    api._ventana.events.restored += lambda: api._al_cambiar_ventana(False)
     webview.start()
 
 

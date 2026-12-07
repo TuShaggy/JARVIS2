@@ -75,7 +75,10 @@
 
 ## 2026-12-07 — Tarea 2.1: pantalla en reposo
 
-- **Sin barra de título de Windows** (`frameless=True`): la ventana queda limpia. Se arrastra desde la cabecera del HUD (clase `pywebview-drag-region`, con `easy_drag=False` para no arrastrar desde el chat) y tiene sus botones de minimizar, maximizar y cerrar, que son llamadas locales en `main.py`, fuera del contrato. **Límite:** sin bordes no se cambia el tamaño con el ratón; solo maximizando o con Win+flechas. Si se maximiza con Win+flechas, el icono del botón no cambia hasta el siguiente clic.
+- **Sin barra de título de Windows** (`frameless=True`): la ventana queda limpia. Se arrastra desde la cabecera del HUD y tiene sus botones de minimizar, maximizar y cerrar, que son llamadas locales en `main.py`, fuera del contrato. **Límite:** sin bordes no hay acoplar de Windows ni se cambia el tamaño tirando del borde; solo maximizando o con Win+flechas. Se eligió así, frente a una barra nativa pintada de oscuro, para que la ventana quede limpia.
+- **Se abre maximizada**, maximizándola cuando ya se ve: `maximized=True` de pywebview la deja desplazada y en parte fuera de la pantalla.
+- **El estado maximizada solo lo cambian los avisos de Windows** (eventos `maximized`/`restored`), que además actualizan el icono del HUD. Invertirlo también al pulsar hacía falta varios clics: pywebview avisa desde otro hilo y los dos cambios se pisaban.
+- **Arrastre propio** en vez del de pywebview, que solo mueve: arrastrar la ventana maximizada la restaura bajo el ratón, como Windows, y un clic o un doble clic sin mover no la restaura. Cada movimiento lleva la hora del evento y `main.py` descarta los que llegan tarde, porque cada llamada del HUD va en su propio hilo.
 - **El cerebro es el SVG de la maqueta**, copiado por script con el color fijo. Es provisional: la 2.3 lo cambia por el 3D.
 - **El cerebro se acelera con `estado` = `PENSANDO`** y se calma con cualquier otro. Sin mensajes nuevos; la 2.2 podrá usar `escena`.
 - **La frase de reposo («Te escucho. Escribe abajo.») la pone el HUD** cuando llega EN ESPERA sin frase, para no tocar `cerebro/` en un cambio de aspecto.

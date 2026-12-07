@@ -30,7 +30,7 @@
       radial-gradient(1px 1px at 6% 88%, #9FB8C8 50%, transparent 51%);
   }
   /* cabecera: también es la zona para arrastrar la ventana, que no tiene barra de Windows */
-  header { display: flex; align-items: center; gap: 8px; min-height: 52px; padding-top: 8px; margin-right: -20px; }
+  header { display: flex; align-items: center; gap: 8px; min-height: 52px; padding-top: 8px; margin-right: -20px; user-select: none; }
   .logo { margin-right: auto; font: 600 15px "Space Grotesk", sans-serif; letter-spacing: 0.32em; color: #7FE7EE; }
   header .etiqueta { margin: 0 8px 0 0; }
   .ventana { width: 44px; padding: 0; display: grid; place-items: center; }
@@ -120,9 +120,9 @@
 </style>
 </head>
 <body>
-<header class="pywebview-drag-region">
-  <span class="logo pywebview-drag-region">J.A.R.V.I.S.</span>
-  <p class="etiqueta pywebview-drag-region" id="gasto" role="status"></p>
+<header class="arrastre">
+  <span class="logo arrastre">J.A.R.V.I.S.</span>
+  <p class="etiqueta arrastre" id="gasto" role="status"></p>
   <button id="abrir" type="button">Configuración</button>
   <button id="minimizar" class="ventana" type="button" aria-label="Minimizar" title="Minimizar">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8"/></svg></button>
@@ -320,19 +320,44 @@
   };
 
   /* Ventana sin barra de Windows: llamadas locales a main.py, fuera del contrato. */
-  async function maximizar() {
-    const si = await window.pywebview.api.alternar_maximizar();
+  let maximizada = false;
+  function ventanaMaximizada(si) {  // la llama main.py cada vez que Windows maximiza o restaura
+    maximizada = si;
     const nombre = si ? "Restaurar" : "Maximizar";
     $("maximizar").dataset.max = si;
     $("maximizar").setAttribute("aria-label", nombre);
     $("maximizar").title = nombre;
   }
+  const maximizar = () => window.pywebview.api.alternar_maximizar();
   $("minimizar").onclick = () => window.pywebview.api.minimizar();
   $("maximizar").onclick = maximizar;
   $("cerrar-ventana").onclick = () => window.pywebview.api.cerrar();
-  document.querySelector("header").ondblclick = (evento) => {
-    if (evento.target.classList.contains("pywebview-drag-region")) maximizar();  // como la barra de Windows
+  const cabecera = document.querySelector("header");
+  const enCabecera = (evento) => evento.target.classList.contains("arrastre");  // no en sus botones
+  cabecera.ondblclick = (evento) => { if (enCabecera(evento)) maximizar(); };  // como la barra de Windows
+
+  /* Arrastre propio: el de pywebview solo mueve, y Windows además restaura la ventana maximizada. */
+  let arrastre = null;
+  cabecera.onmousedown = (evento) => {
+    if (evento.button === 0 && enCabecera(evento)) {
+      arrastre = { x: evento.clientX, y: evento.clientY, desdeX: evento.screenX, desdeY: evento.screenY, maximizada };
+    }
   };
+  addEventListener("mouseup", () => { arrastre = null; });
+  addEventListener("mousemove", async (evento) => {
+    const a = arrastre;
+    if (!a || a.esperando) return;
+    if (a.maximizada) {
+      // como Windows: un clic o un doble clic sin mover no la restaura
+      if (Math.hypot(evento.screenX - a.desdeX, evento.screenY - a.desdeY) < 6) return;
+      a.esperando = true;
+      a.x = await window.pywebview.api.restaurar_bajo_raton(a.x / innerWidth, evento.screenX, evento.screenY - a.y);
+      a.maximizada = a.esperando = false;
+      return;
+    }
+    // la hora del evento deja a main.py descartar un movimiento que llegue tarde
+    window.pywebview.api.mover(evento.screenX - a.x, evento.screenY - a.y, performance.timeOrigin + evento.timeStamp);
+  });
 </script>
 </body>
 </html>

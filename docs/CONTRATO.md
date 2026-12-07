@@ -37,7 +37,7 @@ Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje) y `EN ESP
 
 `lista_claves`, `guardar_clave`, `conexion`, `elegir_proveedor` y `comprobar_conexion` (en `main.py`) son llamadas locales de pywebview fuera de este contrato, porque las claves no viajan en mensajes. La clave solo va del HUD a Python; de vuelta solo llegan estados (`guardada`, `falta`, `listo`…), nunca la clave.
 
-Igual que esas, `minimizar`, `alternar_maximizar` (devuelve si queda maximizada) y `cerrar` son llamadas locales de la ventana sin barra de título. No llevan datos ni pasan por el cerebro.
+Igual que esas, `minimizar`, `alternar_maximizar`, `cerrar`, `mover` y `restaurar_bajo_raton` son llamadas locales de la ventana sin barra de título, y `main.py` llama a `ventanaMaximizada(si)` del HUD cuando Windows maximiza o restaura. Solo llevan posiciones y ese sí o no, y no pasan por el cerebro.
 
 ## Reglas
 

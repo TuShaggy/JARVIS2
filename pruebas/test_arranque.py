@@ -35,28 +35,53 @@ def test_hud_reposo_con_cerebro_y_cabecera_que_arrastra():
     hud = main.HUD.read_text(encoding="utf-8")
     assert 'class="cerebro' in hud and "<svg" in hud
     assert "{{" not in hud  # el SVG de la maqueta venía con plantillas
-    assert "pywebview-drag-region" in hud
-    for llamada in ("minimizar", "alternar_maximizar", "cerrar"):
-        assert f"api.{llamada}()" in hud
+    assert 'class="arrastre"' in hud and "function ventanaMaximizada(" in hud
+    for llamada in ("minimizar()", "alternar_maximizar()", "cerrar()", "restaurar_bajo_raton(", "mover("):
+        assert f"api.{llamada}" in hud
 
 
-def test_botones_de_ventana(tmp_path):
+class VentanaFalsa:
+    """Hace de la ventana de pywebview: apunta cada llamada (minimize, maximize, move, evaluate_js…)."""
+    width = 1280
+
+    def __init__(self):
+        self.hecho = []
+
+    def __getattr__(self, nombre):
+        return lambda *datos: self.hecho.append((nombre, *datos))
+
+
+def api_con_ventana(tmp_path):
     from cerebro import claves
-
-    class Ventana:
-        def __init__(self):
-            self.hecho = []
-
-        def __getattr__(self, nombre):  # minimize, maximize, restore, destroy
-            return lambda: self.hecho.append(nombre)
-
     api = main.Api(claves.Almacen(tmp_path / "claves.json"))
-    api._ventana = Ventana()
+    api._ventana = VentanaFalsa()
+    return api
+
+
+def test_maximizar_sigue_lo_que_dice_windows(tmp_path):
+    api = api_con_ventana(tmp_path)
     api.minimizar()
-    assert api.alternar_maximizar() is True
-    assert api.alternar_maximizar() is False
+    api.alternar_maximizar()
+    api.alternar_maximizar()  # Windows aún no ha avisado: vuelve a pedir maximizar, no restaura a ciegas
+    api._al_cambiar_ventana(True)
+    api.alternar_maximizar()
     api.cerrar()
-    assert api._ventana.hecho == ["minimize", "maximize", "restore", "destroy"]
+    assert api._ventana.hecho == [("minimize",), ("maximize",), ("maximize",),
+                                  ("evaluate_js", "ventanaMaximizada(true)"), ("restore",), ("destroy",)]
+
+
+def test_arrastrar_la_maximizada_la_restaura_bajo_el_raton(tmp_path):
+    api = api_con_ventana(tmp_path)
+    assert api.restaurar_bajo_raton(0.25, 1000, 3) == 320  # un cuarto de 1280
+    assert api._ventana.hecho == [("restore",), ("move", 680, 3)]
+
+
+def test_mover_descarta_lo_que_llega_tarde(tmp_path):
+    api = api_con_ventana(tmp_path)
+    api.mover(10, 10, 2.0)
+    api.mover(5, 5, 1.0)  # más antiguo: llegó tarde por otro hilo
+    api.mover(20, 20, 3.0)
+    assert api._ventana.hecho == [("move", 10, 10), ("move", 20, 20)]
 
 
 def test_simulador_hace_el_ciclo_sin_ia(tmp_path, monkeypatch):

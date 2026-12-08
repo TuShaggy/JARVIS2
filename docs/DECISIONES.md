@@ -143,6 +143,17 @@
 - **Agentes sin API nueva:** el HUD pone un `<li data-agente>` por agente en `#agentes`, dentro de `#cerebro`, con nombre, tarea y barra, todo con `textContent`. `cerebro3d.js` saca una bolita de partículas por cada `<li>`, con su fibra y la chispa que viaja, y coloca la etiqueta debajo. Cuando todas las tareas del agente están hechas, o llega `listo` o `reposo`, el HUD marca el `<li>` con `data-sale`. La bolita vuelve entonces a la esfera y el `<li>` se quita al segundo. Sin 3D, las etiquetas se ven en fila bajo la esfera. La geometría de los Sprite de Three.js es compartida: al quitar un agente solo se libera la suya propia.
 - **Los puntos del panel laten 3 veces al llegar y se quedan fijos** (decisión del usuario): latir sin parar gastaba ~1 punto de CPU. La inclinación 3D del panel casi no gasta (0,15 puntos).
 - **Gasto medido**, con un método nuevo: simulador con su árbol de procesos, 25 s de espera, 60 s de CPU y 60 muestras de GPU del motor 3D sumando los procesos del árbol, dos veces cada caso alternando. Script en el scratchpad, no en el repo. Con este método el reposo da **3,0–3,1 %** de CPU y 7,5 % de GPU, igual en 2853c83 (2.4b) que ahora. El panel oculto no gasta nada. El 2,1 % de la 2.4 salía de otro script y no se puede comparar.
-  - **Construir con aprobaciones, sin agentes y con el latido continuo:** 5,4–5,5 % de CPU y 14–19 % de GPU.
-  - **Construir con 3 agentes y el latido corto:** **4,0–4,2 %** de CPU y **10,8–11,4 %** de GPU.
+  - **Parado en aprobaciones, sin el código de los agentes y con el latido continuo:** 5,4–5,5 % de CPU y 14–19 % de GPU.
+  - **Parado en aprobaciones, con 1 agente y el latido corto:** 4,0–4,2 % de CPU y 10,8–11,4 % de GPU.
+  - **Corrección:** estas dos líneas se apuntaron como «construir con 3 agentes» y era falso. El simulador se para en las aprobaciones con un solo agente (Revisor) y en `EN ESPERA`, o sea, con la esfera a 30 fps. La medida buena, con 3 agentes, está en «Fluidez».
   - **El tope de 3,5 % del plan salía de la escala vieja.** Decisión del usuario: se acepta, y el tope pasa a ser reposo +1,5 puntos con este método.
+
+## 2026-12-08 — Fluidez: tope de fps según la pantalla
+
+- **La poca fluidez era el tope de 30 fps en reposo,** que incluía ficha y aprobaciones: 28 fps reales y a saltos de 36–53 ms. Medido en la ventana real: ni los desenfoques, ni las etiquetas de los agentes, ni las animaciones, ni el panel entero cambiaban los fps. Fuera de reposo no había tope y se pintaba a 280.
+- **Un solo tope para todas las escenas: el divisor exacto del refresco de la pantalla que no pase de 75 fps** (280 Hz → 70, 240 → 60, 165 → 55, 144 → 72, 60 → 60). Sustituye al «30 fps en reposo» de la 2.3 y la 2.4. Decisión del usuario: antes se probó con 150 como máximo (140 fps) y la GPU dio 27–38 %.
+- **El refresco se calcula en `cerebro3d.js`** con los intervalos de `requestAnimationFrame`, sin llamadas a Python, y se recalcula solo al cambiar de monitor (esto último sin probar).
+- **Se decide por tiempo, no contando refrescos:** contando, un fotograma lento hacía perder un refresco y salían ~93 fps en vez de 140.
+- **Gasto medido** a 70 fps (ventana real 1920×1080, GTX 1660 SUPER, método de la 2.5, con 3 agentes en construir y aprobaciones). CPU / GPU: reposo 3,0 % / 15 %, ficha 5,1 % / 18 %, construir 4,3 % / 18 %, aprobaciones 4,8 % / 19 %. Antes: 2,5 / 8, 4,2 / 12, 6,8 / 28 y 3,9 / 14. Se midió con un tope temporal de 70 fps; con el código final se comprobaron los fps (70 exactos en las cuatro).
+- **El % de GPU de Windows baila entre sesiones** (depende de la velocidad a la que vaya la tarjeta) y cae casi a 0 si la ventana queda tapada: solo vale comparar medidas seguidas y sin tocar el PC.
+

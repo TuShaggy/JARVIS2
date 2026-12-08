@@ -12,7 +12,7 @@
   catch (e) { console.warn("Cerebro 3D: sin WebGL, se queda el SVG", e); return; }
 
   // --- números a afinar (cada uno se baja solo si el gasto lo pide: ver DECISIONES.md) ---
-  const N = 9000, D = 2600, FPS_CALMO = 33, DESPLAZA = -0.75;
+  const N = 9000, D = 2600, FPS_MAX = 75, DESPLAZA = -0.75;
   let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
   const R = Math.random;
   renderer.setClearColor(0x02050a, 1);
@@ -211,19 +211,28 @@
   // Reducir movimiento: un fotograma fijo, que se repinta al cambiar de estado o de tamaño
   const quieto = () => { U.uPhase.value = 0.6; U.uSpark.value = 0.4; step(0.016, true); dibuja(); };
 
-  let raf = 0, ultimo = 0, oculta = document.hidden;
+  // Tope de fps: el divisor exacto del refresco de la pantalla que no pasa de FPS_MAX (280 Hz → 70, 144 → 72, 60 → 60).
+  // El refresco es el cuartil bajo de los intervalos, que no se infla si algún fotograma tarda. El +1 perdona el redondeo del reloj.
+  const refresco = (ms) => [...ms].sort((a, b) => a - b)[ms.length >> 2];
+  const cadaCuantos = (periodo) => Math.max(1, Math.ceil(1000 / periodo / (FPS_MAX + 1)));
+  let raf = 0, ultimo = 0, anterior = 0, espera = 0, oculta = document.hidden;
+  const intervalos = [];
   const loop = (ahora) => {
     raf = requestAnimationFrame(loop);
+    // se mide siempre: si la ventana cambia de monitor, `espera` se recalcula en menos de 2 s
+    if (ahora > anterior) intervalos.push(ahora - anterior);
+    anterior = ahora;
+    if (intervalos.length >= 60) { const periodo = refresco(intervalos); espera = (cadaCuantos(periodo) - 0.5) * periodo; intervalos.length = 0; }
+    // por tiempo y no contando refrescos: si un fotograma tarda y se pierde un refresco, el siguiente ya pinta
+    if (ahora - ultimo < espera) return;  // no se actualiza `ultimo`: el dt siguiente suma los fotogramas saltados
     const dt = (ahora - ultimo) / 1000;
-    // en reposo, 30 fps: no se actualiza `ultimo`, así el dt siguiente suma los fotogramas saltados
-    if (dt * 1000 < FPS_CALMO && caja.dataset.modo === "reposo" && !pulso && cur.speed < STATES.reposo.speed + 0.02) return;
     ultimo = ahora; step(Math.min(dt, 0.1)); dibuja();
   };
   const arranca = () => {
     cancelAnimationFrame(raf); raf = 0;
     if (renderer.getContext().isContextLost() || oculta) return;
     if (reducir.matches) return quieto();
-    ultimo = performance.now(); raf = requestAnimationFrame(loop);
+    ultimo = anterior = performance.now(); intervalos.length = 0; raf = requestAnimationFrame(loop);
   };
 
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; caja.removeAttribute("data-3d"); });

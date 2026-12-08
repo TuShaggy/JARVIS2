@@ -107,3 +107,20 @@ def test_panel_pinta_lo_que_llega_y_aprobar_todo_pide_confirmar(tmp_path):
     assert r["unClic"] == {"enviados": 0, "texto": "¿Aprobar las 2? Pulsa otra vez"}
     assert r["dosClics"] == [["aprobar", "a3", True], ["aprobar", "a4", True]]
     assert r["esc"] == "Aprobar todo" and r["plazo"] == "Aprobar todo" and r["trasPlazo"] == 0
+
+
+@pytest.mark.skipif(not EDGE, reason="sin Microsoft Edge")
+def test_el_tope_de_fps_es_el_divisor_exacto_de_la_pantalla(tmp_path):
+    js = (main.HUD.parent / "cerebro3d.js").read_text(encoding="utf-8")
+    funcion = " ".join(re.search(rf"const {n} = .*;", js).group(0) for n in ("refresco", "cadaCuantos"))
+    tope = re.search(r"FPS_MAX = (\d+)", js).group(1)
+    pagina = tmp_path / "tope.html"
+    pagina.write_text(f"""<meta charset="utf-8"><pre id="r"></pre><script>const FPS_MAX = {tope}; {funcion}
+      const r = [280, 240, 165, 144, 60, 59.94].map((hz) => {{
+        const ms = Array.from({{ length: 60 }}, (_, i) => i % 3 ? 1000 / hz : 2000 / hz);  // un tercio llega tarde
+        return Math.round(hz / cadaCuantos(refresco(ms)));
+      }});
+      document.getElementById("r").textContent = JSON.stringify(r);</script>""", encoding="utf-8")
+    dom = subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp_path / 'perfil'}",
+                          "--dump-dom", pagina.as_uri()], capture_output=True, encoding="utf-8", timeout=60).stdout
+    assert json.loads(re.search(r'<pre id="r">(.*?)</pre>', dom, re.S).group(1)) == [70, 60, 55, 72, 60, 60]

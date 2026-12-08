@@ -1,6 +1,6 @@
 # Estilo del HUD
 
-Referencia visual exacta: `docs/diseno/demo-v2.html` (ábrela en el navegador; usa los botones de abajo a la derecha para ver cada paso). Si algo de este documento y la demo no coinciden, manda la demo.
+Referencia visual exacta: `docs/diseno/demo-v2.html` (ábrela en el navegador; usa los botones de abajo a la derecha para ver cada paso). Si algo de este documento y la demo no coinciden, manda la demo, salvo en la esfera: la demo aún tiene filamentos.
 
 La demo carga Three.js y la fuente desde internet solo porque es una demo. En JARVIS todo va copiado dentro del proyecto (`hud/lib/` y `hud/fuentes/`).
 
@@ -33,7 +33,7 @@ La demo carga Three.js y la fuente desde internet solo porque es una demo. En JA
 
 ## Cerebro
 
-- Esfera de ~9.000 partículas con filamentos que van al centro, tipo fibra óptica, con chispas que los recorren. **Sin malla de puntos unidos, sin anillos que orbitan, sin líneas sueltas.**
+- Esfera de ~10.000 partículas: corteza y relleno interior de puntos finos que derivan suavemente; algunos destellan con la actividad. **Sin filamentos al centro, sin malla de puntos unidos, sin anillos que orbitan, sin líneas sueltas.**
 - Brillo real (bloom) moderado y núcleo suave; halo azul pequeño detrás.
 - Estados: reposo (calmado), pensando (se contrae y acelera), trabajando, hablando (las partículas vibran como una voz). Cambios graduales.
 - **Agentes**: brotan de la esfera como bolitas de partículas unidas por una fibra con una chispa que viaja; nombre, tarea y barra de progreso debajo. Al terminar vuelven a entrar en la esfera.

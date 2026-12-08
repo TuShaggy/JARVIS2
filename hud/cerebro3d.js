@@ -12,7 +12,7 @@
   catch (e) { console.warn("Cerebro 3D: sin WebGL, se queda el SVG", e); return; }
 
   // --- números a afinar (cada uno se baja solo si el gasto lo pide: ver DECISIONES.md) ---
-  const N = 9000, D = 2600, FPS_MAX = 75, DESPLAZA = -0.75;
+  const N = 10000, CORTEZA = 6120, D = 2600, FPS_MAX = 75, DESPLAZA = -0.75;
   let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
   const R = Math.random;
   renderer.setClearColor(0x02050a, 1);
@@ -28,9 +28,9 @@
   // Partículas: corteza y nube interior
   const pos = new Float32Array(N * 3), rnda = new Float32Array(N), shell = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const isShell = i < N * 0.68;
+    const isShell = i < CORTEZA;
     const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u);
-    const r = isShell ? 1 + (rnd() - 0.5) * 0.09 : Math.pow(rnd(), 1.8) * 0.82;
+    const r = isShell ? 1 + (rnd() - 0.5) * 0.09 : 0.92 * Math.pow(rnd(), 0.4);  // interior repartido, sin apiñarse en el centro
     pos[i * 3] = s * Math.cos(th) * r; pos[i * 3 + 1] = u * r; pos[i * 3 + 2] = s * Math.sin(th) * r;
     rnda[i] = rnd(); shell[i] = isShell ? 1 : 0;
   }
@@ -40,42 +40,22 @@
   pg.setAttribute("aShell", new THREE.BufferAttribute(shell, 1));
   brain.add(new THREE.Points(pg, new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute float aRand; attribute float aShell; uniform float uTime,uPhase,uTalk,uScale,uPx,uGlow,uCam; varying float vA; varying float vHeat;
+    vertexShader: `attribute float aRand; attribute float aShell; uniform float uTime,uPhase,uTalk,uScale,uPx,uGlow,uCam,uSpark,uDensity; varying float vA; varying float vHeat;
     void main(){ vec3 p=position; float r=length(p);
       float a=uPhase*0.9*(1.0-r); float c=cos(a), s=sin(a); p.xz=mat2(c,-s,s,c)*p.xz;
       float n=sin(dot(position,vec3(3.1,2.3,4.7))*1.6+uPhase*2.2+aRand*6.28);
       p*=1.0+0.04*n+uTalk*0.11*sin(r*13.0-uTime*8.0+aRand*2.0);
+      float in_=1.0-aShell; p+=0.035*in_*sin(uPhase*1.3+position.yzx*5.0+aRand*6.28);
+      float cyc=uSpark*2.0+aRand*37.0; float on=step(fract(sin(floor(cyc)*12.9898+aRand*78.233)*43758.5453),uDensity*0.12);
+      float flash=in_*on*sin(fract(cyc)*3.14159);
       p*=uScale; vec4 mv=modelViewMatrix*vec4(p,1.0); gl_Position=projectionMatrix*mv;
       float depth=clamp((-mv.z-(uCam-1.1))/2.2,0.0,1.0);
-      gl_PointSize=uPx*(1.1+2.4*aRand*aRand)*(1.5-depth)*(uCam/-mv.z);
-      vA=mix(1.0,0.14,depth)*mix(0.42,0.7,aShell)*uGlow; vHeat=1.0-smoothstep(0.0,0.55,r); }`,
+      gl_PointSize=uPx*(1.1+2.4*aRand*aRand)*(1.5-depth)*(uCam/-mv.z)*mix(0.75,1.0,aShell)*(1.0+0.6*flash);
+      vA=mix(1.0,0.14,depth)*(mix(0.3,0.7,aShell)+0.6*flash)*uGlow; vHeat=1.0-smoothstep(0.0,0.55,r); }`,
     fragmentShader: `varying float vA; varying float vHeat;
     void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d);
       vec3 col=mix(vec3(0.06,0.42,0.62),vec3(0.55,0.95,1.0),a); col=mix(col,vec3(0.36,0.42,1.0),(1.0-vHeat)*0.22); col=mix(col,vec3(1.0),vHeat*0.28);
       gl_FragColor=vec4(col,a*vA); }`
-  })));
-
-  // Filamentos hacia el centro con chispas
-  const M = 240, nodes = [];
-  for (let i = 0; i < M; i++) {
-    const y = 1 - 2 * (i + 0.5) / M, rr = Math.sqrt(1 - y * y), t = i * Math.PI * (3 - Math.sqrt(5)), j = 1.02 + (rnd() - 0.5) * 0.05;
-    nodes.push(new THREE.Vector3(rr * Math.cos(t) * j, y * j, rr * Math.sin(t) * j));
-  }
-  const lp = [], lt = [], lph = [];
-  for (let i = 0; i < 90; i++) { const a = nodes[Math.floor(rnd() * M)], ph = rnd(); lp.push(a.x, a.y, a.z, a.x * 0.12, a.y * 0.12, a.z * 0.12); lt.push(0, 1); lph.push(ph, ph); }
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3));
-  lg.setAttribute("aT", new THREE.Float32BufferAttribute(lt, 1));
-  lg.setAttribute("aPh", new THREE.Float32BufferAttribute(lph, 1));
-  brain.add(new THREE.LineSegments(lg, new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute float aT; attribute float aPh; uniform float uScale,uCam; varying float vT; varying float vPh; varying float vD;
-    void main(){ vT=aT; vPh=aPh; vec4 mv=modelViewMatrix*vec4(position*uScale,1.0); vD=clamp((-mv.z-(uCam-1.1))/2.2,0.0,1.0); gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `uniform float uSpark,uDensity,uGlow; varying float vT; varying float vPh; varying float vD;
-    void main(){ float cyc=uSpark+vPh; float on=step(fract(sin(floor(cyc)*12.9898+vPh*78.233)*43758.5453),uDensity);
-      float x=fract(cyc)*1.25-vT; float sp=on*smoothstep(0.22,0.0,x)*step(0.0,x);
-      float base=mix(0.16,0.035,vD); vec3 col=mix(vec3(0.3,0.85,0.95),vec3(0.95,1.0,1.0),sp);
-      gl_FragColor=vec4(col,(base+sp*1.4*(1.0-vD*0.7))*uGlow); }`
   })));
 
   // Núcleo y halo

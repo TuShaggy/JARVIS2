@@ -160,3 +160,10 @@
   - La ficha entera oculta (22–114 ms, irregular), un bloque con el giro 3D (243–268 ms, no sirve) y solo cargar las fuentes (no sirve).
   - Un bloque suelto con el desenfoque funcionaba inyectado desde fuera a los 4 s o más (8 de 9), pero con el código dentro del HUD solo 4 de 8 (39–89 ms frente a 196–200). Antes de 4 s falla a menudo. No se sabe por qué: si se retoma, empezar por registrar en la página cuándo se pinta.
 
+
+## 2026-12-08 — 2.5b: esfera sin filamentos
+
+- **Fuera los filamentos hacia el centro** (decisión del usuario): se veían como estelas de meteorito. La demo aún los tiene; en la esfera manda ESTILO.
+- **El interior se rellena:** 10.000 puntos en total, la corteza igual (6.120) y 3.880 dentro, repartidos, más finos y tenues, con deriva suave en el shader.
+- **La señal de actividad pasa a destellos de puntos interiores,** con los mismos valores de `STATES` y `data-chispa` que movían las chispas. Las fibras de los agentes se quedan.
+- **Sin medir CPU/GPU** (decisión del usuario): cambio pequeño. Si se notan tirones, medir con el método de la 2.5.

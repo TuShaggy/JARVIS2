@@ -154,3 +154,8 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
     assert {m["tipo"] for m in recibidos} == {"estado", "escena", "pensamiento", "registro", "respuesta_chat", "gasto",
                                               "progreso", "aprobaciones"}
     assert api.comprobar_conexion() == "listo"
+
+
+def test_la_esfera_no_lleva_filamentos():
+    js = (main.HUD.parent / "cerebro3d.js").read_text(encoding="utf-8")
+    assert "LineSegments" not in js  # la fibra de los agentes es THREE.Line y se queda

@@ -91,11 +91,27 @@
   const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
   scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ map: glowTex, color: 0x9cc6dd, size: 0.075, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })));
 
-  // Brillo (bloom)
-  const composer = new THREE.EffectComposer(renderer);
+  // Brillo (bloom). Todo en HalfFloat: en 8 bits los degradados oscuros salen a bandas (resize() pone el tamaño)
+  const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
   composer.addPass(new THREE.RenderPass(scene, camera));
   const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 1.0, 0.62, 0.0);
+  // UnrealBloomPass crea sus búferes en 8 bits; se cambian antes del primer dibujo, sin tocar hud/lib
+  for (const rt of [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) rt.texture.type = THREE.HalfFloatType;
+  // en 8 bits el alfa del brillo (~2) se recortaba a 1; en HalfFloat no, y el brillo se sumaría doble
+  bloom.materialCopy.fragmentShader = bloom.materialCopy.fragmentShader.replace("opacity * texel", "min( opacity * texel, 1.0 )");
   composer.addPass(bloom);
+  // Pase final: la viñeta (la misma de .vineta en index.html) y un ruido fijo de ±1/255 al pasar a 8 bits
+  composer.addPass(new THREE.ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    float azar(vec2 p){ vec3 q=fract(p.xyx*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+    void main(){ vec3 col=min(texture2D(tDiffuse,vUv).rgb,1.0);
+      float d=length((vUv-vec2(0.5,0.55))/vec2(0.7071,0.7778));
+      col*=1.0-0.55*clamp((d-0.35)/0.65,0.0,1.0);
+      col+=(azar(gl_FragCoord.xy)+azar(gl_FragCoord.xy+59.0)-1.0)/255.0;
+      gl_FragColor=vec4(col,1.0); }`
+  }));
 
   const resize = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);

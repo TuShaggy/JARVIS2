@@ -2,7 +2,8 @@
 
 Uso: python pruebas/simulador.py
 Escribe algo en el chat: pasa por pensar, ficha, equipo, construir y listo con los mensajes de docs/CONTRATO.md,
-y espera a que pulses los botones de la ficha y del equipo."""
+y espera a que pulses los botones de la ficha y del equipo.
+Escribe «formato» para ver una respuesta con Markdown, código y texto malicioso que debe salir como texto."""
 from pathlib import Path
 import sys
 import tempfile
@@ -44,6 +45,27 @@ def ficha(peticion, cambio=""):
                   no_hare="No publico ni gasto nada sin preguntarte.")
 
 
+MUESTRA = """Esto es **negrita**, esto *cursiva* y esto `código en línea`.
+
+- Primer punto
+- Segundo, con **negrita** dentro
+
+1. Uno
+2. Dos
+
+```python
+# suma los números pares
+def pares(numeros):
+    total = 0
+    for n in numeros:
+        if n % 2 == 0:
+            total += n
+    return total, "listo"
+```
+
+Nada de esto se ejecuta: <img src=x onerror=alert(1)> <script>alert(2)</script> [enlace](javascript:alert(3))"""
+
+
 class Encargo:
     """Hace del coordinador: un guion fijo que se para en cada botón."""
 
@@ -76,6 +98,9 @@ class Encargo:
         self._parar("listo", "Terminado")
 
     def _mensaje(self, texto):
+        if texto.strip().lower() == "formato":
+            self._emitir({"tipo": "respuesta_chat", "texto": MUESTRA})
+            return
         if self._espera == "listo":
             self._construir(f"Cambio pedido: {texto}", "Pruebas superadas")
             return

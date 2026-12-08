@@ -24,6 +24,7 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 - [x] 2.2 Escenas que cambian con `escena`, y el «qué está haciendo» con `estado`, `pensamiento` y `registro`. Fijar en `CONTRATO.md` los campos de `datos` de cada escena y las opciones de sus botones; el simulador envía estos mensajes y espera a los botones.
 - [x] 2.3 Cerebro 3D real (WebGL), que se acelera cuando piensa.
 - [x] 2.4 Nuevo aspecto según `docs/diseno/demo-v2.html` y `ESTILO.md`: esfera de partículas con brillo (Three.js copiado en `hud/lib/`), estrellas que viajan, cabecera mínima, chat abajo a la izquierda y una sola fuente.
+- [x] 2.4b Arreglos de la prueba real de la 2.4: seleccionar y copiar texto, Markdown seguro en las respuestas (código plegado con Ver y Copiar) y sin bandas de color alrededor del halo.
 - [ ] 2.5 Panel derecho dinámico y agentes que brotan de la esfera (ficha, construyendo, aprobaciones, listo), movidos por mensajes del contrato. Incluye el coste si fuera por API.
 - [ ] 2.6 Modo contenido: la esfera a la esquina y escenario con las vistas de carpetas y código. El cerebro elige la vista con un mensaje `vista` del contrato. (El correo se conecta en 5.1, con este mismo diseño.)
 - [ ] 2.7 Simulador completo: reproduce un encargo de principio a fin sin gastar IA, pasando por todas las escenas y vistas.

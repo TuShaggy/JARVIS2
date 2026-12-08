@@ -166,6 +166,7 @@ def abrir(api):
         width=1280, height=800, min_size=(900, 600),
         background_color="#04070D",  # evita el destello blanco al abrir
         frameless=True, easy_drag=False,  # sin barra de Windows; el HUD arrastra desde su cabecera (ver mover)
+        text_select=True,  # pywebview la bloquea por defecto; el HUD ya la quita en cabecera y botones
     )
     api._ventana.events.loaded += api._al_cargar
     # maximized=True en create_window la deja desplazada y en parte fuera de la pantalla: se maximiza ya mostrada

@@ -1,3 +1,4 @@
+import inspect
 import re
 
 import main
@@ -26,7 +27,7 @@ def test_hud_sin_internet_y_con_sus_fuentes():
 def test_todo_script_del_hud_es_local():
     texto = main.HUD.read_text(encoding="utf-8")
     scripts = re.findall(r'<script src="([^"]+)"', texto)
-    assert scripts[0] == "lib/three.min.js" and scripts[-1] == "cerebro3d.js"  # Three antes que el cerebro
+    assert scripts[:2] == ["markdown.js", "lib/three.min.js"] and scripts[-1] == "cerebro3d.js"  # Three antes que el cerebro
     for ruta in scripts:
         assert not re.match(r"[a-z]+:|//", ruta), ruta
         assert (main.HUD.parent / ruta).is_file(), ruta
@@ -53,6 +54,12 @@ def test_hud_reposo_con_cerebro_y_cabecera_que_arrastra():
     assert 'class="arrastre"' in hud and "function ventanaMaximizada(" in hud
     for llamada in ("minimizar()", "alternar_maximizar()", "cerrar()", "restaurar_bajo_raton(", "mover("):
         assert f"api.{llamada}" in hud
+
+
+def test_el_texto_se_puede_seleccionar_menos_en_cabecera_y_botones():
+    assert "text_select=True" in inspect.getsource(main.abrir)
+    hud = main.HUD.read_text(encoding="utf-8")
+    assert re.search(r"header \{[^}]*user-select: none", hud) and re.search(r"button \{ user-select: none", hud)
 
 
 class VentanaFalsa:

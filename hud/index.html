@@ -21,6 +21,8 @@
   .cerebro[data-3d] #cerebro3d { display: block; }
   .cerebro[data-3d] svg { display: none; }
   .vineta { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,.55) 100%); }
+  .cerebro[data-3d] ~ .vineta { display: none; }  /* con 3D la viñeta la pinta cerebro3d.js, junto con su ruido */
+  .grano { position: fixed; inset: 0; z-index: 6; pointer-events: none; }  /* ruido casi invisible contra las bandas de los degradados CSS */
   .hud { position: fixed; inset: 0; z-index: 2; display: grid; grid-template-rows: auto 1fr; pointer-events: none; padding-bottom: 22px; box-sizing: border-box; }
 
   /* cabecera: también es la zona para arrastrar la ventana, que no tiene barra de Windows */
@@ -53,6 +55,7 @@
 
   /* bajo la esfera: estado, frase y pensamientos */
   .mid { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 13vh; pointer-events: none; text-align: center; }
+  .mid > * { pointer-events: auto; }  /* para poder seleccionar su texto */
   #estado { display: flex; align-items: center; gap: 12px; margin: 0; font: 500 11px/1 var(--f); letter-spacing: .32em; color: var(--cy); }
   #estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cy); box-shadow: 0 0 12px var(--cy); }
   #frase { max-width: 460px; margin: 12px 0 0; font: 300 13px/1.4 var(--f); color: #9FB6C4; }
@@ -70,9 +73,33 @@
   #log::-webkit-scrollbar { display: none; }
   #log:empty, #log:not(:empty) + #chips { display: none; }
   .msg { font: 300 15px/1.55 var(--f); color: #fff; text-shadow: 0 0 20px rgba(127,231,238,.25); text-align: left;
-    animation: msgin .55s cubic-bezier(.2,.7,.2,1) both; transition: opacity .8s; }
+    animation: msgin .55s cubic-bezier(.2,.7,.2,1) backwards; transition: opacity .8s; overflow-wrap: anywhere; flex-shrink: 0; }
   .msg:not(:last-child) { opacity: .32; }
-  .msg p { margin: 0; }
+  .msg:not(:last-child):hover, .msg:not(:last-child):focus-within { opacity: 1; transition-duration: .2s; }
+  .msg p, .msg ul, .msg ol { margin: 0; }
+  .msg p + p, .msg p + ul, .msg p + ol, .msg ul + p, .msg ol + p, .msg ul + ol, .msg ol + ul, .msg .codigo, .msg .codigo + * { margin-top: 8px; }
+  .msg ul, .msg ol { padding-left: 20px; }
+  .msg li + li { margin-top: 4px; }
+  .msg li::marker { color: var(--cy); }
+  .msg strong { font-weight: 500; }
+  .msg em { color: #D3E2EB; }
+  .msg code { font: 400 13px "Cascadia Mono", Consolas, monospace; text-shadow: none; }
+  .msg :not(pre) > code { color: var(--cy); background: rgba(127,231,238,.08); padding: 1px 5px; border-radius: 4px; }
+  /* bloque de código: plegado en una línea, con la línea de luz a la izquierda */
+  .codigo { border-left: 1px solid rgba(127,231,238,.35); padding-left: 10px; text-shadow: none; }
+  .codigo-barra { display: flex; align-items: center; gap: 4px; }
+  .codigo-barra span { flex: 1; font: 400 11px var(--f); letter-spacing: .12em; text-transform: uppercase; color: #9FB6C4; }
+  .codigo-barra button { min-height: 32px; min-width: 64px; padding: 0 8px; background: none; font: 400 12px var(--f); color: var(--cy); }
+  .codigo-barra button:hover { background: rgba(127,231,238,.12); }
+  .codigo-barra button[data-tipo="hecho"] { color: #5FD39A; }
+  .codigo-barra button[data-tipo="fallo"] { color: #FF8A8A; }
+  .codigo pre { margin: 6px 0 0; max-height: 16vh; overflow: auto; padding: 8px 10px; background: rgba(4,7,13,.8); border-radius: 8px; color: #D3E2EB; tab-size: 2; font-size: 12px; line-height: 1.5;
+    scrollbar-width: thin; scrollbar-color: rgba(127,231,238,.3) transparent; }
+  .codigo pre code { font-size: 12px; }
+  .tk-com { color: #5E7484; font-style: italic; }
+  .tk-txt { color: #5FD39A; }
+  .tk-num { color: #FFC46E; }
+  .tk-key { color: var(--cy); }
   .msg.me { align-self: flex-end; text-align: right; max-width: 88%; color: #B8E6EB; animation-name: msgme; }
   .msg.aviso { font-size: 13px; color: #9FB6C4; }
   .msg.aviso[data-nivel="fallo"] { color: #FF8A8A; }
@@ -80,7 +107,7 @@
   .ah { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; font: 500 9px/1 var(--f); letter-spacing: .34em; color: var(--cy); text-shadow: none; }
   .ah i { width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle, #fff, var(--cy)); box-shadow: 0 0 12px var(--cy); }
   .ah em { font-style: normal; letter-spacing: .24em; color: #9FB6C4; }
-  .msg p span { display: inline-block; white-space: pre; opacity: 0; filter: blur(8px); transform: translateY(6px); animation: palabra .7s cubic-bezier(.2,.7,.2,1) forwards; }
+  .msg .w { display: inline-block; white-space: pre-wrap; opacity: 0; filter: blur(8px); transform: translateY(6px); animation: palabra .7s cubic-bezier(.2,.7,.2,1) forwards; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 2px 0 4px 14px; }
   .chips button { min-height: 32px; display: inline-flex; align-items: center; padding: 0 11px; border: 0; border-radius: 999px; background: rgba(127,231,238,.05); box-shadow: inset 0 0 0 1px rgba(127,231,238,.12);
     font: 400 10px/1 var(--f); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); transition: color .25s, background .25s; }
@@ -142,7 +169,7 @@
   }
   .fire { opacity: 0; }
   .etiqueta { margin-top: 14px; font: 500 11px var(--f); letter-spacing: 0.18em; text-transform: uppercase; color: #6F8596; }
-  button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; cursor: pointer;
+  button { user-select: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; cursor: pointer;
     font: 500 14px var(--f); color: #DCE9F2; background: rgba(143,166,182,0.14); }
   button.principal { background: var(--cy); color: #04070D; }
   :focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
@@ -181,7 +208,7 @@
   @keyframes msgin { from { opacity: 0; transform: translateX(-14px); filter: blur(6px); } }
   @keyframes msgme { from { opacity: 0; transform: translateX(14px); filter: blur(6px); } }
   @keyframes palabra { to { opacity: 1; filter: none; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .msg p span { opacity: 1; filter: none; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .msg .w { opacity: 1; filter: none; transform: none; } }
 </style>
 </head>
 <body>
@@ -191,6 +218,7 @@
   <svg class="nucleo" viewBox="0 0 640 640" aria-hidden="true"><g class="breathe"><circle cx="320" cy="320" r="30" fill="#061520" stroke="#7FE7EE" stroke-opacity="0.6" stroke-width="1"/><circle cx="320" cy="320" r="40" fill="none" stroke="#7FE7EE" stroke-opacity="0.25" stroke-width="0.8" stroke-dasharray="2 4"/><circle cx="320" cy="320" r="11" fill="#7FE7EE"/><circle cx="320" cy="320" r="4.5" fill="#F4FEFF"/></g></svg>
 </div>
 <div class="vineta" aria-hidden="true"></div>
+<div class="grano" id="grano" aria-hidden="true"></div>
 <div class="hud">
 <header class="arrastre">
   <button id="abrir" class="marca" type="button" aria-label="J.A.R.V.I.S. · Configuración" aria-describedby="detalle">J.A.R.V.I.S.<i class="punto" id="punto" aria-hidden="true"></i>
@@ -300,9 +328,18 @@
     </div>
   </form>
 </template>
+<script src="markdown.js"></script>
 <script>
   /* La clave solo va hacia Python; de vuelta llega únicamente el estado. */
   const $ = (id) => document.getElementById(id);
+
+  {  // baldosa de ruido: puntos blancos y negros con opacidad 2/255
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), img = g.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) { img.data.fill(Math.random() < 0.5 ? 0 : 255, i, i + 3); img.data[i + 3] = 2; }
+    g.putImageData(img, 0, 0);
+    $("grano").style.backgroundImage = `url(${c.toDataURL()})`;
+  }
   const ESTADOS = {
     guardada: ["guardada", "Clave guardada"],
     guardada_sin_vaciar: ["falta", "Guardada. Vacía tú el portapapeles"],
@@ -486,29 +523,35 @@
   }
 
   function linea(clase, texto, nivel) {  // un mensaje del chat; devuelve cuánto tardan en entrar sus palabras
-    const m = document.createElement("div"), p = document.createElement("p");
+    const m = document.createElement("div");
     m.className = "msg " + clase;
     if (nivel) m.dataset.nivel = nivel;
-    const palabras = clase === "ai" ? texto.split(/(?<=\s)/) : [];
-    if (!palabras.length) p.textContent = texto;
-    palabras.forEach((palabra, i) => {
-      const span = document.createElement("span");
-      span.textContent = palabra;
-      span.style.animationDelay = i * 85 + "ms";
-      p.append(span);
-    });
+    let palabras = 0;
     if (clase === "ai") {
       const cab = document.createElement("div");
       cab.className = "ah";
       cab.innerHTML = "<i></i>JARVIS<em>RESPONDIENDO</em>";
-      setTimeout(() => { cab.lastChild.textContent = "LISTO"; }, palabras.length * 85 + 500);
       m.append(cab);
+      Markdown.pintar(m, texto, (donde, trozo) => {  // cada palabra entra un poco después que la anterior
+        for (const palabra of trozo.split(/(?<=\s)/)) {
+          if (!palabra) continue;
+          const span = document.createElement("span");
+          span.className = "w";
+          span.textContent = palabra;
+          span.style.animationDelay = palabras++ * 85 + "ms";
+          donde.append(span);
+        }
+      });
+      setTimeout(() => { cab.lastChild.textContent = "LISTO"; }, palabras * 85 + 500);
+    } else {  // lo del usuario y los avisos, tal cual
+      const p = document.createElement("p");
+      p.textContent = texto;
+      m.append(p);
     }
-    m.append(p);
     $("log").append(m);
     while ($("log").children.length > 30) $("log").firstChild.remove();
     $("log").scrollTop = 1e6;
-    return palabras.length * 85 + 500;
+    return palabras * 85 + 500;
   }
 
   function recibir(msg) {

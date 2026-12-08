@@ -156,4 +156,7 @@
 - **Se decide por tiempo, no contando refrescos:** contando, un fotograma lento hacía perder un refresco y salían ~93 fps en vez de 140.
 - **Gasto medido** a 70 fps (ventana real 1920×1080, GTX 1660 SUPER, método de la 2.5, con 3 agentes en construir y aprobaciones). CPU / GPU: reposo 3,0 % / 15 %, ficha 5,1 % / 18 %, construir 4,3 % / 18 %, aprobaciones 4,8 % / 19 %. Antes: 2,5 / 8, 4,2 / 12, 6,8 / 28 y 3,9 / 14. Se midió con un tope temporal de 70 fps; con el código final se comprobaron los fps (70 exactos en las cuatro).
 - **El % de GPU de Windows baila entre sesiones** (depende de la velocidad a la que vaya la tarjeta) y cae casi a 0 si la ventana queda tapada: solo vale comparar medidas seguidas y sin tocar el PC.
+- **El tirón de la primera escena se queda** (decisión del usuario). La primera escena de cada sesión da un parón de 200–300 ms; las siguientes van bien (4–54 ms). Sin el desenfoque de entrada baja a ~100 ms (una medida), pero el aspecto aprobado no se toca. Se probó, sin éxito suficiente, a pintar antes algo casi invisible:
+  - La ficha entera oculta (22–114 ms, irregular), un bloque con el giro 3D (243–268 ms, no sirve) y solo cargar las fuentes (no sirve).
+  - Un bloque suelto con el desenfoque funcionaba inyectado desde fuera a los 4 s o más (8 de 9), pero con el código dentro del HUD solo 4 de 8 (39–89 ms frente a 196–200). Antes de 4 s falla a menudo. No se sabe por qué: si se retoma, empezar por registrar en la página cuándo se pinta.
 

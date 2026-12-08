@@ -1,149 +1,172 @@
-/* Cerebro 3D en WebGL a mano, sin librerías. Geometría fija en búferes; cada fotograma solo cambia uniforms.
-   Si WebGL falla o se pierde, se quita data-3d y se ve el SVG plano de index.html. */
+/* Cerebro 3D con Three.js r128 local (hud/lib). Portado de docs/diseno/demo-v2.html.
+   Habla con el HUD solo por atributos de #cerebro (data-modo, data-chispa, data-tarjeta), sin API entre los dos.
+   Si no hay THREE, WebGL falla o se pierde el contexto, no se pone data-3d y se ve el SVG plano de index.html. */
 (() => {
-  const caja = document.getElementById("cerebro"), canvas = document.getElementById("cerebro3d");
-  const gl = canvas && canvas.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true });
-  if (!gl) return;
-
-  // --- números a afinar ---
-  const N_ESFERA = 300, N_NUBE = 120, N_LARGAS = 40, K_VECINOS = 3;
-  const ESCALA = 0.67, CAMARA = 3.2, TAN = 0.3153;            // esfera de 215/640 del lienzo, FOV 35°
-  const GIRO = [6, 24], CHISPA = [1 / 8, 1 / 1.8], PUERTA = [0.09, 0.42];  // [calm, busy]: °/s, ciclos/s, fracción de líneas con chispa
-  const NIVELES = [0.06, 0.14, 0.28, 0.32], PESOS = [0.3, 0.3, 0.25, 0.15];  // alfa de las líneas, como el SVG
-  const ALFA_NUBE = 0.35, LINEAS = 2, TAU_K = 0.8, FPS_CALM = 33;         // FPS_CALM > 0 limita el reposo (ms entre fotogramas)
-
-  // --- geometría con semilla fija: el cerebro es siempre el mismo ---
-  let semilla = 7;
-  const rnd = () => { semilla |= 0; semilla = semilla + 0x6D2B79F5 | 0; let t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const pts = [];
-  for (let i = 0; i < N_ESFERA; i++) {
-    const y = 1 - 2 * (i + 0.5) / N_ESFERA, r = Math.sqrt(1 - y * y), a = i * 2.399963, f = 1 + (rnd() - 0.5) * 0.08;
-    pts.push({ p: [Math.cos(a) * r * f, y * f, Math.sin(a) * r * f], s: 6 + rnd() * 4, b: 0.75 + rnd() * 0.25, esfera: 1 });
-  }
-  for (let i = 0; i < N_NUBE; i++) {
-    const y = 2 * rnd() - 1, r = Math.sqrt(1 - y * y), a = rnd() * 6.2832, d = 0.18 + 0.42 * rnd() * rnd();  // más densa hacia el centro
-    pts.push({ p: [Math.cos(a) * r * d, y * d, Math.sin(a) * r * d], s: 4 + rnd() * 3, b: ALFA_NUBE * (0.6 + rnd() * 0.4), esfera: 0 });
-  }
-  const dist = (a, b) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]);
-  const vistas = new Set(), lineas = [];
-  const unir = (i, j) => {
-    const k = i < j ? i + "-" + j : j + "-" + i;
-    if (i === j || vistas.has(k)) return;
-    vistas.add(k);
-    let n = rnd(), c = 0; while (n > PESOS[c] && c < 3) n -= PESOS[c++];
-    lineas.push({ a: i, b: j, alfa: NIVELES[c], fase: rnd(), rango: rnd() });
-  };
-  pts.forEach((p, i) => pts.map((q, j) => [dist(p, q), j]).sort((x, y) => x[0] - y[0]).slice(1, 1 + K_VECINOS).forEach(([, j]) => unir(i, j)));
-  for (let n = 0; n < N_LARGAS; n++) unir(Math.floor(rnd() * N_ESFERA), N_ESFERA + Math.floor(rnd() * N_NUBE));
-  // cada neurona se enciende cuando llega la chispa de una de sus conexiones
-  lineas.forEach(l => { const q = pts[l.b]; if (q.fase === undefined) { q.fase = l.fase; q.rango = l.rango; } });
-  pts.forEach(p => { if (p.fase === undefined) { p.fase = 0; p.rango = 2; } });
-  console.assert(pts.length === N_ESFERA + N_NUBE, "neuronas", pts.length);
-  console.assert(lineas.length === vistas.size && lineas.length > N_ESFERA, "líneas duplicadas o escasas", lineas.length);
-
-  // --- programas ---
-  const COMUN = `precision mediump float;
-    uniform mat3 uM; uniform float uPh, uGate, uPx, uD, uLa;
-    vec3 giro(vec3 p) { return uM * p * ${ESCALA}; }
-    vec4 proyecta(vec3 q) { return vec4(q.xy / ((${CAMARA} - q.z) * ${TAN}), 0.0, 1.0); }
-    float prof(vec3 q) { return clamp((q.z / ${ESCALA} + 1.0) * 0.5, 0.0, 1.0); }
-    float luz(float t) { return mix(0.18, 1.0, pow(t, 1.5)); }`;
-  const compila = (vs, fs) => {
-    const pr = gl.createProgram();
-    [[gl.VERTEX_SHADER, COMUN + vs], [gl.FRAGMENT_SHADER, "precision mediump float;" + fs]].forEach(([tipo, src]) => {
-      const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      gl.attachShader(pr, s);
-    });
-    gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    return pr;
-  };
-  const CIAN = "vec3(0.498, 0.906, 0.933)", CHISPA_C = "vec3(0.91, 0.984, 0.992)", FRENTE = "vec3(0.863, 0.914, 0.949)";
-  let progP, progL;
-  try {
-    progL = compila(`attribute vec3 aP; attribute float aE, aAl, aF, aR; varying float vL, vE, vP, vOn, vS;
-      void main() { vec3 q = giro(aP); gl_Position = proyecta(q); float t = prof(q);
-        vL = luz(t) * aAl * uLa; vS = mix(0.45, 1.0, t); vE = aE; vP = fract(uPh + aF); vOn = step(aR, uGate); }`,
-      `varying float vL, vE, vP, vOn, vS;
-      void main() { float w = (vE - (vP / 0.18 * 1.18 - 0.18)) / 0.18;
-        float s = vOn * step(vP, 0.18) * step(0.0, w) * step(w, 1.0) * w * w;
-        float a = vL + s * vS; gl_FragColor = vec4(${CIAN} * vL + ${CHISPA_C} * s * vS, a); }`);
-    progP = compila(`attribute vec3 aP; attribute float aS, aB, aF, aR; varying float vB, vT, vA;
-      void main() { vec3 q = giro(aP); gl_Position = proyecta(q); float t = prof(q);
-        float p = fract(uPh + aF);  // llegada de la chispa: la neurona se enciende un instante
-        vA = step(aR, uGate) * smoothstep(0.18, 0.19, p) * (1.0 - smoothstep(0.21, 0.23, p));
-        vB = luz(t) * aB * (1.0 + vA * 1.2); vT = t;
-        gl_PointSize = max(aS * mix(0.6, 1.25, t) * (1.0 + vA * 0.4) * uPx * uD, 2.0 * uD); }`,
-      `varying float vB, vT, vA;
-      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;
-        float a = pow(1.0 - smoothstep(0.0, 1.0, d), 0.7) * vB;
-        vec3 c = mix(mix(${CIAN}, ${FRENTE}, 0.25 * vT), ${CHISPA_C}, vA * 0.7);
-        gl_FragColor = vec4(c * a, a); }`);
-  } catch (e) { console.warn("Cerebro 3D: sin WebGL, se queda el SVG", e); return; }
-
-  const buffer = (datos, pr, attrs) => {
-    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(datos), gl.STATIC_DRAW);
-    const paso = attrs.reduce((s, [, n]) => s + n, 0) * 4; let o = 0;
-    return () => { gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      attrs.forEach(([nombre, n]) => { const loc = gl.getAttribLocation(pr, nombre);
-        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, paso, o); o += n * 4; }); o = 0; };
-  };
-  const enlazaP = buffer(pts.flatMap(p => [...p.p, p.s, p.b, p.fase, p.rango]), progP, [["aP", 3], ["aS", 1], ["aB", 1], ["aF", 1], ["aR", 1]]);
-  const enlazaL = buffer(lineas.flatMap(l => [0, 1].flatMap(e => [...pts[e ? l.b : l.a].p, e, l.alfa, l.fase, l.rango])), progL,
-    [["aP", 3], ["aE", 1], ["aAl", 1], ["aF", 1], ["aR", 1]]);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
-
-  // --- estado y dibujo ---
-  let lado = 0, dpr = 1, k = 0, ang = 0, fase = 0, reloj = 0, ultimo = 0, raf = 0;
+  const $ = (id) => document.getElementById(id);
+  const caja = $("cerebro"), canvas = $("cerebro3d"), medio = $("medio");
+  if (!caja || !canvas || !window.THREE || !THREE.UnrealBloomPass) return;
   const reducir = matchMedia("(prefers-reduced-motion: reduce)");
-  const unif = (pr, n) => gl.getUniformLocation(pr, n);
 
-  function dibuja() {
-    const tilt = (18 + 4 * Math.sin(reloj * 6.2832 / 16)) * Math.PI / 180, cy = Math.cos(ang), sy = Math.sin(ang), cx = Math.cos(tilt), sx = Math.sin(tilt);
-    // Rx(tilt) · Ry(ang), por columnas
-    const M = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
-    const px = Math.min(1, Math.max(0.57, lado / 560)), chico = (1 - px) / 0.43;  // a 320 px: puntos ×0,57 y líneas ×1,3
-    gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT);
-    [[progL, enlazaL, gl.LINES, lineas.length * 2], [progP, enlazaP, gl.POINTS, pts.length]].forEach(([pr, enlaza, modo, n]) => {
-      gl.useProgram(pr); enlaza();
-      gl.uniformMatrix3fv(unif(pr, "uM"), false, M);
-      gl.uniform1f(unif(pr, "uPh"), fase); gl.uniform1f(unif(pr, "uGate"), PUERTA[0] + (PUERTA[1] - PUERTA[0]) * k);
-      gl.uniform1f(unif(pr, "uPx"), px); gl.uniform1f(unif(pr, "uD"), dpr); gl.uniform1f(unif(pr, "uLa"), LINEAS * (1 + 0.3 * chico));
-      gl.drawArrays(modo, 0, n);
-    });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
+  catch (e) { console.warn("Cerebro 3D: sin WebGL, se queda el SVG", e); return; }
+
+  // --- números a afinar (cada uno se baja solo si el gasto lo pide: ver DECISIONES.md) ---
+  const N = 9000, D = 2600, FPS_CALMO = 33, DESPLAZA = -0.75;
+  let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const R = Math.random;
+  renderer.setClearColor(0x02050a, 1);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  camera.position.set(0, 0, 5.3);
+  const world = new THREE.Group(); scene.add(world);
+  const brain = new THREE.Group(); world.add(brain);
+  world.position.y = 0.28;
+  let size = 1;
+  const U = { uTime: { value: 0 }, uPhase: { value: 0 }, uTalk: { value: 0 }, uScale: { value: 1 }, uPx: { value: 1 }, uSpark: { value: 0 }, uDensity: { value: 0.15 }, uGlow: { value: 1 }, uCam: { value: 5.3 } };
+
+  // Partículas: corteza y nube interior
+  const pos = new Float32Array(N * 3), rnda = new Float32Array(N), shell = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const isShell = i < N * 0.68;
+    const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+    const r = isShell ? 1 + (rnd() - 0.5) * 0.09 : Math.pow(rnd(), 1.8) * 0.82;
+    pos[i * 3] = s * Math.cos(th) * r; pos[i * 3 + 1] = u * r; pos[i * 3 + 2] = s * Math.sin(th) * r;
+    rnda[i] = rnd(); shell[i] = isShell ? 1 : 0;
   }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  pg.setAttribute("aRand", new THREE.BufferAttribute(rnda, 1));
+  pg.setAttribute("aShell", new THREE.BufferAttribute(shell, 1));
+  brain.add(new THREE.Points(pg, new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aRand; attribute float aShell; uniform float uTime,uPhase,uTalk,uScale,uPx,uGlow,uCam; varying float vA; varying float vHeat;
+    void main(){ vec3 p=position; float r=length(p);
+      float a=uPhase*0.9*(1.0-r); float c=cos(a), s=sin(a); p.xz=mat2(c,-s,s,c)*p.xz;
+      float n=sin(dot(position,vec3(3.1,2.3,4.7))*1.6+uPhase*2.2+aRand*6.28);
+      p*=1.0+0.04*n+uTalk*0.11*sin(r*13.0-uTime*8.0+aRand*2.0);
+      p*=uScale; vec4 mv=modelViewMatrix*vec4(p,1.0); gl_Position=projectionMatrix*mv;
+      float depth=clamp((-mv.z-(uCam-1.1))/2.2,0.0,1.0);
+      gl_PointSize=uPx*(1.1+2.4*aRand*aRand)*(1.5-depth)*(uCam/-mv.z);
+      vA=mix(1.0,0.14,depth)*mix(0.42,0.7,aShell)*uGlow; vHeat=1.0-smoothstep(0.0,0.55,r); }`,
+    fragmentShader: `varying float vA; varying float vHeat;
+    void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d);
+      vec3 col=mix(vec3(0.06,0.42,0.62),vec3(0.55,0.95,1.0),a); col=mix(col,vec3(0.36,0.42,1.0),(1.0-vHeat)*0.22); col=mix(col,vec3(1.0),vHeat*0.28);
+      gl_FragColor=vec4(col,a*vA); }`
+  })));
 
-  function fotograma(ahora) {
-    raf = requestAnimationFrame(fotograma);
-    const busy = caja.classList.contains("busy");
-    if (FPS_CALM && !busy && k < 0.02 && ahora - ultimo < FPS_CALM) return;
-    const dt = Math.min((ahora - ultimo) / 1000, 0.1); ultimo = ahora;  // tras saltar: el dt incluye los fotogramas saltados
-    k += ((busy ? 1 : 0) - k) * (1 - Math.exp(-dt / TAU_K));
-    // ángulo y fase se integran con dt: al cambiar de ritmo no dan saltos
-    ang += (GIRO[0] + (GIRO[1] - GIRO[0]) * k) * dt * Math.PI / 180;
-    fase = (fase + (CHISPA[0] + (CHISPA[1] - CHISPA[0]) * k) * dt) % 1; reloj += dt;  // acotada: el shader es mediump
-    dibuja();
+  // Filamentos hacia el centro con chispas
+  const M = 240, nodes = [];
+  for (let i = 0; i < M; i++) {
+    const y = 1 - 2 * (i + 0.5) / M, rr = Math.sqrt(1 - y * y), t = i * Math.PI * (3 - Math.sqrt(5)), j = 1.02 + (rnd() - 0.5) * 0.05;
+    nodes.push(new THREE.Vector3(rr * Math.cos(t) * j, y * j, rr * Math.sin(t) * j));
   }
+  const lp = [], lt = [], lph = [];
+  for (let i = 0; i < 90; i++) { const a = nodes[Math.floor(rnd() * M)], ph = rnd(); lp.push(a.x, a.y, a.z, a.x * 0.12, a.y * 0.12, a.z * 0.12); lt.push(0, 1); lph.push(ph, ph); }
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3));
+  lg.setAttribute("aT", new THREE.Float32BufferAttribute(lt, 1));
+  lg.setAttribute("aPh", new THREE.Float32BufferAttribute(lph, 1));
+  brain.add(new THREE.LineSegments(lg, new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aT; attribute float aPh; uniform float uScale,uCam; varying float vT; varying float vPh; varying float vD;
+    void main(){ vT=aT; vPh=aPh; vec4 mv=modelViewMatrix*vec4(position*uScale,1.0); vD=clamp((-mv.z-(uCam-1.1))/2.2,0.0,1.0); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform float uSpark,uDensity,uGlow; varying float vT; varying float vPh; varying float vD;
+    void main(){ float cyc=uSpark+vPh; float on=step(fract(sin(floor(cyc)*12.9898+vPh*78.233)*43758.5453),uDensity);
+      float x=fract(cyc)*1.25-vT; float sp=on*smoothstep(0.22,0.0,x)*step(0.0,x);
+      float base=mix(0.16,0.035,vD); vec3 col=mix(vec3(0.3,0.85,0.95),vec3(0.95,1.0,1.0),sp);
+      gl_FragColor=vec4(col,(base+sp*1.4*(1.0-vD*0.7))*uGlow); }`
+  })));
 
-  function arranca() {
+  // Núcleo y halo
+  const glowTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.18, "rgba(160,245,250,.85)"); gr.addColorStop(0.5, "rgba(60,170,200,.18)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const sprite = (o) => new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }, o)));
+  const core = sprite({ opacity: 0.5 }); core.scale.set(0.75, 0.75, 1); world.add(core);
+  const halo = sprite({ color: 0x2a62d8, opacity: 0.42 }); halo.scale.set(5.2, 5.2, 1); halo.position.z = -1.2; world.add(halo);
+
+  // Estrellas que viajan hacia ti
+  const dp = new Float32Array(D * 3), dsp = new Float32Array(D);
+  const starAt = (i, z) => { let x, y; do { x = (R() * 2 - 1) * 11; y = (R() * 2 - 1) * 7; } while (x * x + y * y < 2.2); dp[i * 3] = x; dp[i * 3 + 1] = y; dp[i * 3 + 2] = z; };
+  for (let i = 0; i < D; i++) { starAt(i, -22 + R() * 25); dsp[i] = 0.25 + R() * R() * 1.4; }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+  scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ map: glowTex, color: 0x9cc6dd, size: 0.075, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })));
+
+  // Brillo (bloom)
+  const composer = new THREE.EffectComposer(renderer);
+  composer.addPass(new THREE.RenderPass(scene, camera));
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 1.0, 0.62, 0.0);
+  composer.addPass(bloom);
+
+  const resize = () => {
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
+    camera.aspect = w / h; camera.position.z = w < 760 ? 7 : 5.3; U.uCam.value = camera.position.z; camera.updateProjectionMatrix();
+    U.uPx.value = dpr * Math.min(1.25, Math.max(0.7, h / 900));
+    if (reducir.matches) quieto();
+  };
+
+  // Los 4 estados; el HUD pone data-modo en #cerebro
+  const STATES = {
+    reposo: { speed: 0.18, spark: 0.14, density: 0.16, bloom: 0.7, scale: 1, talk: 0, core: 0.34 },
+    pensando: { speed: 0.85, spark: 0.62, density: 0.62, bloom: 1.05, scale: 0.93, talk: 0, core: 0.44 },
+    trabajando: { speed: 0.5, spark: 0.48, density: 0.5, bloom: 0.9, scale: 0.94, talk: 0, core: 0.4 },
+    hablando: { speed: 0.35, spark: 0.3, density: 0.35, bloom: 0.9, scale: 1.02, talk: 1, core: 0.4 }
+  };
+  const cur = Object.assign({}, STATES.reposo);
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  addEventListener("pointermove", (e) => { mouse.tx = e.clientX / innerWidth - 0.5; mouse.ty = e.clientY / innerHeight - 0.5; });
+  let chispaVista = caja.dataset.chispa, pulso = 0;
+  const v = new THREE.Vector3();
+
+  const step = (dt, snap) => {
+    const target = STATES[caja.dataset.modo] || STATES.reposo;
+    if (caja.dataset.chispa !== chispaVista) { chispaVista = caja.dataset.chispa; pulso = 0.6; }
+    pulso = Math.max(0, pulso - dt);
+    const k = snap ? 1 : 1 - Math.exp(-dt / 0.7);
+    for (const key in cur) cur[key] += (target[key] - cur[key]) * k;
+    const t = performance.now() / 1000;
+    U.uTime.value = t; U.uPhase.value += dt * cur.speed; U.uSpark.value += dt * (cur.spark + (pulso ? 2 : 0));
+    U.uDensity.value = pulso ? Math.max(cur.density, 0.7) : cur.density;
+    const wave = target === STATES.hablando ? (0.55 + 0.45 * Math.sin(t * 7.1) * Math.sin(t * 2.3 + 1)) : 0;
+    U.uTalk.value = cur.talk * Math.abs(wave);
+    U.uScale.value = cur.scale * size * (1 + 0.012 * Math.sin(t * Math.PI / 2));
+    bloom.strength = cur.bloom;
+    brain.rotation.y += dt * cur.speed * 0.55;
+    mouse.x += (mouse.tx - mouse.x) * k; mouse.y += (mouse.ty - mouse.y) * k;
+    world.rotation.x = 0.18 + mouse.y * 0.35; world.rotation.y = mouse.x * 0.5;
+    const b = cur.core * (1 + 0.08 * Math.sin(t * Math.PI / 2)); core.scale.set(b * size, b * size, 1);
+    if (!snap) { const sp = 0.55 + cur.speed * 1.6; for (let i = 0; i < D; i++) { const z = dp[i * 3 + 2] + dt * dsp[i] * sp; if (z > 4.6) starAt(i, -22); else dp[i * 3 + 2] = z; } dg.attributes.position.needsUpdate = true; }
+    const kk = snap ? 1 : 1 - Math.exp(-dt / 0.6), hay = caja.hasAttribute("data-tarjeta");
+    world.position.x += ((hay ? DESPLAZA : 0) - world.position.x) * kk; size += ((hay ? 0.8 : 1) - size) * kk;
+    halo.scale.setScalar(5.2 * size); halo.material.opacity = 0.11 + 0.04 * Math.sin(t * Math.PI / 2) + cur.bloom * 0.05;
+    return target === STATES.reposo && !pulso && Math.abs(cur.speed - STATES.reposo.speed) < 0.02;
+  };
+  const dibuja = () => {
+    composer.render();
+    if (medio) { v.set(world.position.x, 0, 0).project(camera); medio.style.transform = `translateX(${(v.x * innerWidth / 2).toFixed(1)}px)`; }
+  };
+  // Reducir movimiento: un fotograma fijo, que se repinta al cambiar de estado o de tamaño
+  const quieto = () => { U.uPhase.value = 0.6; U.uSpark.value = 0.4; step(0.016, true); dibuja(); };
+
+  let raf = 0, ultimo = 0, oculta = document.hidden;
+  const loop = (ahora) => {
+    raf = requestAnimationFrame(loop);
+    const dt = (ahora - ultimo) / 1000;
+    // en reposo, 30 fps: no se actualiza `ultimo`, así el dt siguiente suma los fotogramas saltados
+    if (dt * 1000 < FPS_CALMO && caja.dataset.modo === "reposo" && !pulso && cur.speed < STATES.reposo.speed + 0.02) return;
+    ultimo = ahora; step(Math.min(dt, 0.1)); dibuja();
+  };
+  const arranca = () => {
     cancelAnimationFrame(raf); raf = 0;
-    if (gl.isContextLost()) return;  // ya se ve el SVG
-    if (reducir.matches) { k = 0; ang = 25 * Math.PI / 180; fase = 0.09; reloj = 0; dibuja(); return; }  // fotograma fijo
-    ultimo = performance.now(); raf = requestAnimationFrame(fotograma);
-  }
+    if (renderer.getContext().isContextLost() || oculta) return;
+    if (reducir.matches) return quieto();
+    ultimo = performance.now(); raf = requestAnimationFrame(loop);
+  };
 
-  function ajusta() {
-    const l = Math.round(Math.min(caja.clientWidth, caja.clientHeight));
-    if (!l || l === lado) return;
-    lado = l; dpr = Math.min(2, Math.max(1.5, devicePixelRatio || 1));
-    canvas.style.width = canvas.style.height = l + "px"; canvas.width = canvas.height = Math.round(l * dpr);
-    if (!raf) dibuja();  // quieto (reducir movimiento): se repinta al cambiar de tamaño
-  }
-
-  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; caja.removeAttribute("data-3d"); });
-  new ResizeObserver(ajusta).observe(caja);
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; caja.removeAttribute("data-3d"); });
+  document.addEventListener("visibilitychange", () => { oculta = document.hidden; arranca(); });
   reducir.addEventListener("change", arranca);
-  caja.setAttribute("data-3d", ""); ajusta(); arranca();
+  new MutationObserver(() => { if (reducir.matches) quieto(); }).observe(caja, { attributes: true });
+  addEventListener("resize", resize);
+  caja.setAttribute("data-3d", ""); resize(); arranca();
 })();

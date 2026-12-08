@@ -23,14 +23,17 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 - [x] 2.1 Reposo: cerebro en grande y barra de chat, según `ESTILO.md`.
 - [x] 2.2 Escenas que cambian con `escena`, y el «qué está haciendo» con `estado`, `pensamiento` y `registro`. Fijar en `CONTRATO.md` los campos de `datos` de cada escena y las opciones de sus botones; el simulador envía estos mensajes y espera a los botones.
 - [x] 2.3 Cerebro 3D real (WebGL), que se acelera cuando piensa.
-- [ ] 2.4 Simulador completo: reproduce un encargo de principio a fin sin gastar IA.
+- [x] 2.4 Nuevo aspecto según `docs/diseno/demo-v2.html` y `ESTILO.md`: esfera de partículas con brillo (Three.js copiado en `hud/lib/`), estrellas que viajan, cabecera mínima, chat abajo a la izquierda y una sola fuente.
+- [ ] 2.5 Panel derecho dinámico y agentes que brotan de la esfera (ficha, construyendo, aprobaciones, listo), movidos por mensajes del contrato. Incluye el coste si fuera por API.
+- [ ] 2.6 Modo contenido: la esfera a la esquina y escenario con las vistas de carpetas y código. El cerebro elige la vista con un mensaje `vista` del contrato. (El correo se conecta en 5.1, con este mismo diseño.)
+- [ ] 2.7 Simulador completo: reproduce un encargo de principio a fin sin gastar IA, pasando por todas las escenas y vistas.
 
 ## Fase 3 — Trabajar en proyectos
 
-- [ ] 3.1 Ficha antes de empezar.
+- [ ] 3.1 Ficha antes de empezar, con coste estimado si fuera por API (precios en un archivo de configuración).
 - [ ] 3.2 Bandeja de aprobaciones por proyecto.
 - [ ] 3.3 Fábrica de agentes: propone y crea agentes en `agentes/`.
-- [ ] 3.4 Progreso y aviso al terminar.
+- [ ] 3.4 Progreso y aviso al terminar, con el coste real si fuera por API frente al previsto.
 
 ## Fase 4 — Voz y memoria
 
@@ -52,6 +55,5 @@ Cada conexión llega como agente o función, con su cambio en el HUD y su clave 
 - Perfiles de usuario: inicio de sesión en JARVIS y, en cada perfil, sus conexiones y claves cifradas (pensado para comercializarlo; cada usuario con su propia clave de API).
 - En Configuración, para Proton, poner "contraseña de Bridge" en vez de "clave".
 - Mostrar páginas web en el HUD con animación.
-- Ver carpetas como árbol con sus ramas.
 - Reproducir vídeos en el HUD.
 - Modo escritorio: la bola de JARVIS flotando sobre el escritorio cuando no está en grande (para jugar o navegar).

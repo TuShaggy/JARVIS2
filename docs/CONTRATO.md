@@ -37,7 +37,7 @@ Todos son texto salvo los indicados. Todos son opcionales: lo que no llega no se
 | `construir` | ninguno | — |
 | `listo` | `titulo`, `texto` | `cambios` (el cambio se escribe después como `mensaje`), `nuevo` |
 
-Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje) y `EN ESPERA` (al terminar, también si falla).
+Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje), `TRABAJANDO` (mientras construye) y `EN ESPERA` (al terminar, también si falla). El HUD mueve la esfera según la etiqueta: `PENSANDO` y `TRABAJANDO` tienen su movimiento y cualquier otra la deja en reposo; mientras llega una `respuesta_chat` la esfera «habla» un momento por su cuenta.
 
 `gasto` se envía al abrir la ventana y tras atender cada mensaje, antes de `EN ESPERA`.
 

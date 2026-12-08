@@ -1,0 +1,2 @@
+# Librerías copiadas tal cual: byte a byte, para que su SHA-256 (hud/lib/LEEME.md) siga valiendo al clonar
+hud/lib/** -text

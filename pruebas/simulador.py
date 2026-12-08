@@ -71,7 +71,7 @@ class Encargo:
         self._emitir(estado("EN ESPERA", frase))
 
     def _construir(self, *registros):
-        self._seguir(estado("PENSANDO", "Construyendo"), escena("construir"), *map(registro, registros),
+        self._seguir(estado("TRABAJANDO", "Construyendo"), escena("construir"), *map(registro, registros),
                      escena("listo", titulo="Tu programa está listo", texto="Es de mentira: lo ha inventado el simulador."))
         self._parar("listo", "Terminado")
 

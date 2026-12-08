@@ -11,7 +11,7 @@ def test_main_encuentra_el_hud():
 def test_hud_sin_internet_y_con_sus_fuentes():
     hud = main.HUD.parent
     for archivo in hud.rglob("*"):
-        if archivo.suffix in {".html", ".css", ".js"}:
+        if archivo.suffix in {".html", ".css", ".js"} and "lib" not in archivo.relative_to(hud).parts[:1]:  # lib/: terceros, solo cadenas
             texto = archivo.read_text(encoding="utf-8")
             assert not re.search(r"""(https?:|wss?:|["'(]\s*)//""", texto), archivo
     fuentes = re.findall(r'url\("(fuentes/[^"]+)"\)', main.HUD.read_text(encoding="utf-8"))
@@ -20,6 +20,16 @@ def test_hud_sin_internet_y_con_sus_fuentes():
         assert (hud / ruta).is_file(), ruta
     assert '<script src="cerebro3d.js">' in main.HUD.read_text(encoding="utf-8")
     assert (hud / "cerebro3d.js").is_file()
+    assert not [f.name for f in (hud / "fuentes").iterdir() if f.suffix in {".otf", ".ttf"} and "SpaceGrotesk" not in f.name]  # una sola fuente
+
+
+def test_todo_script_del_hud_es_local():
+    texto = main.HUD.read_text(encoding="utf-8")
+    scripts = re.findall(r'<script src="([^"]+)"', texto)
+    assert scripts[0] == "lib/three.min.js" and scripts[-1] == "cerebro3d.js"  # Three antes que el cerebro
+    for ruta in scripts:
+        assert not re.match(r"[a-z]+:|//", ruta), ruta
+        assert (main.HUD.parent / ruta).is_file(), ruta
 
 
 def test_cerebro_se_importa():
@@ -31,6 +41,9 @@ def test_hud_pinta_estado_y_respuesta():
     for tipo in ("estado", "respuesta_chat", "aviso", "gasto", "escena", "pensamiento", "registro"):
         assert f'msg.tipo === "{tipo}"' in hud
     assert 'id="frase"' in hud
+    # la esfera: data-modo (reposo, pensando, trabajando, hablando) y data-chispa los lee cerebro3d.js
+    assert 'TRABAJANDO: "trabajando"' in hud and "dataset.chispa" in hud and "hablar(" in hud
+    assert "CLIC PARA CONFIGURAR" in hud and 'id="abrir"' in hud
 
 
 def test_hud_reposo_con_cerebro_y_cabecera_que_arrastra():
@@ -103,12 +116,16 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
         api.enviar(mensaje)
         return [m["nombre"] for m in recibidos[antes:] if m["tipo"] == "escena"]
 
+    antes = len(recibidos)
     assert enviar(tipo="mensaje", texto="una lista") == ["pensar", "ficha"]
+    assert not any(m.get("etiqueta") == "TRABAJANDO" for m in recibidos[antes:])
     assert enviar(tipo="respuesta", a="equipo", opcion="crear") == []  # no es lo que espera
     assert enviar(tipo="respuesta", a="ficha", opcion="cambiar") == []
     assert enviar(tipo="mensaje", texto="en azul") == ["ficha"]
     assert enviar(tipo="respuesta", a="ficha", opcion="vale") == ["equipo"]
+    antes = len(recibidos)
     assert enviar(tipo="respuesta", a="equipo", opcion="crear") == ["construir", "listo"]
+    assert "TRABAJANDO" in [m.get("etiqueta") for m in recibidos[antes:]]
     assert enviar(tipo="respuesta", a="listo", opcion="cambios") == []
     assert enviar(tipo="mensaje", texto="más grande") == ["construir", "listo"]  # es un cambio, no otro encargo
     assert enviar(tipo="respuesta", a="listo", opcion="nuevo") == ["reposo"]

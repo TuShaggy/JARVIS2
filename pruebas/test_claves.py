@@ -1,9 +1,11 @@
 """Pruebas de claves. Solo con claves falsas, creadas aquí en el momento, y en carpetas temporales."""
 import ctypes
+import hashlib
 import json
 import logging
 import os
 from pathlib import Path
+import re
 import subprocess
 import uuid
 
@@ -159,12 +161,41 @@ def test_el_hud_pide_la_clave_oculta():
     assert '<input type="password" autocomplete="off"' in main.HUD.read_text(encoding="utf-8")
 
 
+LIB = REPO / "hud" / "lib"
+
+
+def hashes_de_lib():
+    """SHA-256 apuntados en hud/lib/LEEME.md. Límite: quien cambie LEEME.md puede eximir un archivo de hud/lib,
+    así que ese archivo se revisa siempre en el diff."""
+    filas = re.findall(r"^\| `([^`]+)` \|[^|\n]*\| `([0-9a-f]{64})` \|$",
+                       (LIB / "LEEME.md").read_text(encoding="utf-8"), re.MULTILINE)
+    return {LIB / nombre: sha for nombre, sha in filas}
+
+
+def intacta(ruta, hashes):
+    """Solo una librería copiada tal cual (mismo SHA-256 que el apuntado) se salta el escáner de claves."""
+    return ruta in hashes and hashlib.sha256(ruta.read_bytes()).hexdigest() == hashes[ruta]
+
+
+def test_hud_lib_es_la_copia_oficial_sin_tocar(tmp_path):
+    hashes = hashes_de_lib()
+    archivos = {ruta for ruta in LIB.iterdir() if ruta.name != "LEEME.md"}
+    assert archivos == set(hashes)  # nada sin apuntar en hud/lib
+    assert all(intacta(ruta, hashes) for ruta in archivos)
+    tocada = tmp_path / "three.min.js"
+    tocada.write_bytes((LIB / "three.min.js").read_bytes() + b"\n")
+    assert not intacta(tocada, {tocada: hashes[LIB / "three.min.js"]})  # un byte de más y se vuelve a revisar
+
+
 def test_ningun_archivo_del_repositorio_tiene_pinta_de_clave():
     lista = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                            cwd=REPO, capture_output=True, check=True).stdout.decode("utf-8")
+    hashes = hashes_de_lib()
     culpables = []
     for nombre in filter(None, lista.split("\0")):
         ruta = REPO / nombre
+        if intacta(ruta, hashes):
+            continue  # librería oficial sin tocar: su línea minificada da falsos positivos
         try:
             texto = ruta.read_text(encoding="utf-8")
         except (UnicodeDecodeError, FileNotFoundError):

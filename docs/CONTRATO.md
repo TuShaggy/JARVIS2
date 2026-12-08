@@ -10,7 +10,7 @@ El cerebro y el HUD solo se hablan con estos mensajes, en JSON: `{"tipo": "...",
 | `pensamiento` | `texto` | `{"tipo":"pensamiento","texto":"No me has dicho para quién: supongo que para ti."}` |
 | `respuesta_chat` | `texto` | `{"tipo":"respuesta_chat","texto":"Anoche no había nada pendiente."}` |
 | `escena` | `nombre` (`reposo`, `pensar`, `ficha`, `equipo`, `construir`, `listo`), `datos` | `{"tipo":"escena","nombre":"ficha","datos":{"entendido":"...","supuesto":"...","ideas":"...","no_hare":"..."}}` |
-| `progreso` | `tareas` (`nombre`, `estado`: `pendiente`, `en_curso`, `hecho`), `porcentaje` | `{"tipo":"progreso","porcentaje":50,"tareas":[{"nombre":"Montar la estructura","estado":"en_curso"}]}` |
+| `progreso` | `tareas` (`nombre`, `estado`: `pendiente`, `en_curso`, `hecho`, y opcional `agente`), `porcentaje`, `coste` (opcional, lo gastado hasta ahora) | `{"tipo":"progreso","porcentaje":50,"tareas":[{"nombre":"Montar la estructura","estado":"en_curso","agente":"Programador"}],"coste":{"eur":0.21,"tokens":60000}}` |
 | `registro` | `hora`, `texto` | `{"tipo":"registro","hora":"16:02","texto":"Ficha aprobada"}` |
 | `aprobaciones` | `proyecto`, `items` (`id`, `que`, `por_que`, `coste`) | `{"tipo":"aprobaciones","proyecto":"...","items":[{"id":"a1","que":"Crear agente Diseñador","por_que":"Hace falta para las pantallas","coste":null}]}` |
 | `aviso` | `texto`, `nivel` (`info`, `hecho`, `fallo`) | `{"tipo":"aviso","texto":"Tu programa está listo","nivel":"hecho"}` |
@@ -32,10 +32,16 @@ Todos son texto salvo los indicados. Todos son opcionales: lo que no llega no se
 |---|---|---|
 | `reposo` | ninguno | — |
 | `pensar` | `peticion` (si falta, el HUD enseña lo último que escribió el usuario) | — |
-| `ficha` | `entendido`, `supuesto`, `ideas`, `no_hare` | `vale`, `cambiar` (el cambio se escribe después como `mensaje`) |
+| `ficha` | `entendido`, `supuesto`, `ideas`, `no_hare`, `coste` (estimado) | `vale`, `cambiar` (el cambio se escribe después como `mensaje`) |
 | `equipo` | `texto`, `agentes` (lista de `nombre`, `para`), `pregunta` (sí/no: solo con sí hay botones) | `crear`, `no` |
 | `construir` | ninguno | — |
-| `listo` | `titulo`, `texto` | `cambios` (el cambio se escribe después como `mensaje`), `nuevo` |
+| `listo` | `titulo`, `texto`, `coste` (real), `previsto_eur` (número) | `cambios` (el cambio se escribe después como `mensaje`), `nuevo` |
+
+### `coste` (si fuera por API)
+
+Objeto opcional: `{"eur":0.46,"tokens":120000,"partes":[{"modelo":"opus","para":"planifica","eur":0.21}]}`. `eur` y `tokens` son números; `partes` es opcional. `eur` es lo que costaría por API, también si se usa la suscripción (el HUD añade «Con tu suscripción: incluido»). `previsto_eur` de `listo` es el `eur` que se estimó en la ficha. Sin `coste` el HUD no pinta el bloque. Los mensajes de hoy («N de M») salen siempre de `gasto`, nunca de aquí.
+
+Con `agente` en las tareas de `progreso`, el HUD saca de la esfera una bolita por agente: su tarea es la que está `en_curso` y su avance, (hechas + ½ en curso) / total. Vuelve a la esfera cuando todas sus tareas están `hecho` o llega `listo`.
 
 Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje), `TRABAJANDO` (mientras construye) y `EN ESPERA` (al terminar, también si falla). El HUD mueve la esfera según la etiqueta: `PENSANDO` y `TRABAJANDO` tienen su movimiento y cualquier otra la deja en reposo; mientras llega una `respuesta_chat` la esfera «habla» un momento por su cuenta.
 
@@ -54,6 +60,6 @@ Igual que esas, `minimizar`, `alternar_maximizar`, `cerrar`, `mover` y `restaura
 
 ## Reglas
 
-- Ningún mensaje lleva claves, tokens ni contraseñas.
+- Ningún mensaje lleva claves, tokens de acceso ni contraseñas (los `tokens` de `gasto` y `coste` son cantidades).
 - El HUD no decide nada: muestra lo que manda el cerebro y devuelve lo que hace el usuario.
 - El simulador de `pruebas/` envía estos mismos mensajes para probar el HUD sin gastar IA.

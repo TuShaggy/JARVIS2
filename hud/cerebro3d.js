@@ -1,5 +1,5 @@
 /* Cerebro 3D con Three.js r128 local (hud/lib). Portado de docs/diseno/demo-v2.html.
-   Habla con el HUD solo por atributos de #cerebro (data-modo, data-chispa, data-tarjeta), sin API entre los dos.
+   Habla con el HUD solo por atributos de #cerebro (data-modo, data-chispa, data-tarjeta) y por los <li> de #agentes, sin API entre los dos.
    Si no hay THREE, WebGL falla o se pierde el contexto, no se pone data-3d y se ve el SVG plano de index.html. */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -132,7 +132,48 @@
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener("pointermove", (e) => { mouse.tx = e.clientX / innerWidth - 0.5; mouse.ty = e.clientY / innerHeight - 0.5; });
   let chispaVista = caja.dataset.chispa, pulso = 0;
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), va = new THREE.Vector3(), vb = new THREE.Vector3();
+
+  // Agentes: una bolita de partículas por cada <li> de #agentes, unida a la esfera por una fibra con una chispa que viaja
+  const lista = $("agentes"), agentes = new Map();  // li -> sus piezas 3D
+  const SALIDAS = [[[-1, 0.6, 0.3], 0.75], [[0.5, 1, 0.45], 0.42], [[-1, -0.25, 0.3], 0.55], [[0.4, -1, 0.4], 0.6], [[1, 0.3, 0.5], 0.5]];
+  let brotados = 0;
+  const brota = (li) => {
+    const [dir, alcance] = SALIDAS[brotados++ % SALIDAS.length];
+    const g = new THREE.Group(), n = 260, bp = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const u = R() * 2 - 1, th = R() * 6.283, s2 = Math.sqrt(1 - u * u), r = 0.13 * Math.cbrt(R()); bp[i * 3] = s2 * Math.cos(th) * r; bp[i * 3 + 1] = u * r; bp[i * 3 + 2] = s2 * Math.sin(th) * r; }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.BufferAttribute(bp, 3));
+    const bola = new THREE.Points(bg, new THREE.PointsMaterial({ map: glowTex, size: 0.045, color: 0xa8f4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const brillo = sprite({ color: 0x7fe7ee, opacity: 0 }); brillo.scale.set(0.5, 0.5, 1);
+    const fibra = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineBasicMaterial({ color: 0x7fe7ee, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const chispa = sprite({ color: 0xffffff, opacity: 0 }); chispa.scale.set(0.09, 0.09, 1);
+    fibra.frustumCulled = false;  // sus puntos cambian cada fotograma: su esfera de recorte se quedaría en el origen
+    g.add(bola, brillo); world.add(g, fibra, chispa);
+    return { li, dir: new THREE.Vector3(...dir).normalize(), alcance, g, bola, brillo, fibra, chispa, p: 0, semilla: R() * 6.28 };
+  };
+  const pasoAgentes = (dt, t, snap) => {
+    if (lista) for (const li of lista.children) if (!agentes.has(li)) agentes.set(li, brota(li));
+    for (const [li, a] of agentes) {
+      const fuera = !li.isConnected || li.hasAttribute("data-sale"), on = fuera ? 0 : 1;
+      a.p = snap ? on : a.p + (on - a.p) * (1 - Math.exp(-dt / (on ? 0.55 : 0.4)));
+      if (fuera && a.p < 0.01) {  // ya ha vuelto a la esfera
+        world.remove(a.g, a.fibra, a.chispa);
+        a.bola.geometry.dispose(); a.fibra.geometry.dispose();  // la geometría de los Sprite es compartida: no se libera
+        for (const o of [a.bola, a.brillo, a.fibra, a.chispa]) o.material.dispose();
+        agentes.delete(li);
+        continue;
+      }
+      const e = a.p, sc = cur.scale * size;
+      a.g.position.copy(a.dir).multiplyScalar((1 + a.alcance * e) * sc); a.g.position.y += Math.sin(t * 0.9 + a.semilla) * 0.04 * e;
+      a.g.scale.setScalar((0.2 + 0.8 * e) * size); a.g.rotation.y += dt * 0.6;
+      a.bola.material.opacity = 0.85 * e; a.brillo.material.opacity = 0.35 * e;
+      va.copy(a.dir).multiplyScalar(0.98 * sc); vb.copy(a.g.position);
+      const fp = a.fibra.geometry.attributes.position; fp.setXYZ(0, va.x, va.y, va.z); fp.setXYZ(1, vb.x, vb.y, vb.z); fp.needsUpdate = true;
+      a.fibra.material.opacity = 0.35 * e;
+      const f = (t * 0.7 + a.semilla) % 1; a.chispa.position.lerpVectors(va, vb, f); a.chispa.material.opacity = e * Math.sin(f * Math.PI);
+    }
+  };
 
   const step = (dt, snap) => {
     const target = STATES[caja.dataset.modo] || STATES.reposo;
@@ -155,11 +196,17 @@
     const kk = snap ? 1 : 1 - Math.exp(-dt / 0.6), hay = caja.hasAttribute("data-tarjeta");
     world.position.x += ((hay ? DESPLAZA : 0) - world.position.x) * kk; size += ((hay ? 0.8 : 1) - size) * kk;
     halo.scale.setScalar(5.2 * size); halo.material.opacity = 0.11 + 0.04 * Math.sin(t * Math.PI / 2) + cur.bloom * 0.05;
+    pasoAgentes(dt, t, snap);
     return target === STATES.reposo && !pulso && Math.abs(cur.speed - STATES.reposo.speed) < 0.02;
   };
   const dibuja = () => {
     composer.render();
     if (medio) { v.set(world.position.x, 0, 0).project(camera); medio.style.transform = `translateX(${(v.x * innerWidth / 2).toFixed(1)}px)`; }
+    for (const a of agentes.values()) {  // la etiqueta, debajo de su bolita
+      a.g.getWorldPosition(v); v.project(camera);
+      a.li.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight + 34).toFixed(1)}px) translate(-50%, 0)`;
+      a.li.style.opacity = Math.max(0, a.p * 1.4 - 0.4).toFixed(2);
+    }
   };
   // Reducir movimiento: un fotograma fijo, que se repinta al cambiar de estado o de tamaño
   const quieto = () => { U.uPhase.value = 0.6; U.uSpark.value = 0.4; step(0.016, true); dibuja(); };
@@ -183,6 +230,7 @@
   document.addEventListener("visibilitychange", () => { oculta = document.hidden; arranca(); });
   reducir.addEventListener("change", arranca);
   new MutationObserver(() => { if (reducir.matches) quieto(); }).observe(caja, { attributes: true });
+  if (lista) new MutationObserver(() => { if (reducir.matches) quieto(); }).observe(lista, { childList: true, attributes: true, subtree: true });
   addEventListener("resize", resize);
   caja.setAttribute("data-3d", ""); resize(); arranca();
 })();

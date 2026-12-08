@@ -30,9 +30,13 @@ CASO = """<pre id="r"></pre><div id="control"></div><script>
     r.listoSinCoste = !document.querySelector("#panel .cost");
     recibir({ tipo: "escena", nombre: "construir" });
     recibir({ tipo: "progreso", porcentaje: 50, coste: { eur: 0.2 }, tareas: [
-      { nombre: HOSTIL, estado: "hecho", agente: "Diseñador" }, { nombre: "b", estado: "en_curso", agente: "Programador" }] });
+      { nombre: HOSTIL, estado: "hecho", agente: "Diseñador" }, { nombre: "b", estado: "en_curso", agente: "Programador" },
+      { nombre: "c", estado: "pendiente", agente: "Programador" }, { nombre: "d", estado: "pendiente", agente: HOSTIL }] });
     r.progreso = { pct: $("pct").textContent, tareas: [...$("tareas").children].map((li) => li.className),
       gastado: $("gastado").textContent };
+    const agentes = () => [...$("agentes").children].map((li) => [li.dataset.agente, li.querySelector("b").textContent,
+      li.querySelector(".task").textContent, li.querySelector(".ab i").style.width, li.hasAttribute("data-sale")]);
+    r.agentes = agentes();
     recibir({ tipo: "aprobaciones", proyecto: "p", items: [{ id: "a1", que: HOSTIL, por_que: HOSTIL, coste: null }, { id: 2, que: "dos" }] });
     document.querySelector('#apr li button[data-si="true"]').click();
     await pausa(50);
@@ -56,9 +60,12 @@ CASO = """<pre id="r"></pre><div id="control"></div><script>
     todo.click(); await pausa(50);
     r.trasPlazo = enviados.length;
 
+    r.agentesHtml = [...$("agentes").querySelectorAll("*")].map((n) => n.localName);
     const nodos = [...$("panel").querySelectorAll("*")];
     r.etiquetas = [...new Set(nodos.map((n) => n.localName))];
     r.texto = $("panel").textContent;
+    recibir({ tipo: "escena", nombre: "listo", datos: {} });
+    r.agentesListo = agentes().map((a) => a[4]);
     r.ejecutado = window.pwned || 0;
     $("control").innerHTML = '<img src="x" onerror="%(malo)s">';  // así sí se ejecutaría
     await pausa(300);
@@ -91,7 +98,11 @@ def test_panel_pinta_lo_que_llega_y_aprobar_todo_pide_confirmar(tmp_path):
     assert r["ficha"] == {"coste": True, "tarjeta": True, "sub": "Con tu suscripción: incluido · 3 de tus 40 mensajes de hoy",
                           "sub2": "Con tu suscripción: incluido · 4 de tus 40 mensajes de hoy"}
     assert r["listoSinCoste"]
-    assert r["progreso"] == {"pct": "50%", "tareas": ["done", "now"], "gastado": "Gastado si fuera por API: 0,20 € de 0,46 € previstos"}
+    assert r["progreso"] == {"pct": "50%", "tareas": ["done", "now", "", ""], "gastado": "Gastado si fuera por API: 0,20 € de 0,46 € previstos"}
+    # el Diseñador ya acabó y no sale; el Programador va por la mitad de 1 de 2 tareas
+    assert r["agentes"] == [["Programador", "Programador", "b", "25%", False], [HOSTIL, HOSTIL, "", "0%", False]]
+    assert set(r["agentesHtml"]) == {"li", "b", "span", "i"}
+    assert r["agentesListo"] == [True, True]  # con listo vuelven a la esfera
     assert r["una"] == [{"tipo": "aprobar", "id": "a1", "si": True}, {"tipo": "aprobar", "id": 2, "si": False}]
     assert r["unClic"] == {"enviados": 0, "texto": "¿Aprobar las 2? Pulsa otra vez"}
     assert r["dosClics"] == [["aprobar", "a3", True], ["aprobar", "a4", True]]

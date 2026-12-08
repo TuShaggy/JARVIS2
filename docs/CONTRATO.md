@@ -15,6 +15,7 @@ El cerebro y el HUD solo se hablan con estos mensajes, en JSON: `{"tipo": "...",
 | `aprobaciones` | `proyecto`, `items` (`id`, `que`, `por_que`, `coste`) | `{"tipo":"aprobaciones","proyecto":"...","items":[{"id":"a1","que":"Crear agente Diseñador","por_que":"Hace falta para las pantallas","coste":null}]}` |
 | `aviso` | `texto`, `nivel` (`info`, `hecho`, `fallo`) | `{"tipo":"aviso","texto":"Tu programa está listo","nivel":"hecho"}` |
 | `gasto` | `mensajes`, `tokens`, `tope_mensajes`, `tope_tokens` (de hoy) | `{"tipo":"gasto","mensajes":12,"tokens":48000,"tope_mensajes":50,"tope_tokens":500000}` |
+| `vista` | `nombre` (`carpetas`, `codigo`, `ninguna`), `titulo`, `por_que`, `datos` (ver abajo) | `{"tipo":"vista","nombre":"carpetas","titulo":"Tus fotos, ordenándose","por_que":"el Revisor está copiando las fotos.","datos":{...}}` |
 
 ## Del HUD al cerebro
 
@@ -36,6 +37,17 @@ Todos son texto salvo los indicados. Todos son opcionales: lo que no llega no se
 | `equipo` | `texto`, `agentes` (lista de `nombre`, `para`), `pregunta` (sí/no: solo con sí hay botones) | `crear`, `no` |
 | `construir` | ninguno | — |
 | `listo` | `titulo`, `texto`, `coste` (real), `previsto_eur` (número) | `cambios` (el cambio se escribe después como `mensaje`), `nuevo` |
+
+### `vista` (modo contenido)
+
+Abre el escenario y lleva la esfera a la esquina. `nombre` = `ninguna` vuelve a la esfera. `titulo` y `por_que` son texto; el HUD pone delante de `por_que` «He cambiado aquí solo:». Cada mensaje lleva el estado completo de la vista, no solo lo nuevo. Todos los campos son opcionales.
+
+| `nombre` | campos de `datos` |
+|---|---|
+| `carpetas` | `origen` (`nombre`, `archivos`: número), `carpetas` (lista de `ruta`, p. ej. `ordenadas/2023/05`, y `archivos`: número), `agente` (`nombre`, `en`: una `ruta` u `origen`) |
+| `codigo` | `bloques` (lista de `nombre`, `estado`: `pendiente`, `en_curso`, `hecho`, `nota` y `lineas`: lista de texto) |
+
+Si una carpeta llega con más `archivos` que antes, el HUD los hace viajar desde el origen (como mucho unas decenas de chispas). Del código solo se escriben las líneas nuevas. Cualquier `escena` o `aprobaciones` cierra el escenario; `reposo` además olvida las vistas abiertas. Cerrar con ✕ o cambiar de vista con sus botones no envía nada al cerebro.
 
 ### `coste` (si fuera por API)
 

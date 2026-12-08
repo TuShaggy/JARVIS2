@@ -128,3 +128,15 @@
 - **Bandas de color: todo el render en HalfFloat** (composer y búferes del brillo, que se cambian después de crearlos para no tocar `hud/lib/`) y un pase final con la viñeta y un ruido fijo de ±1/255. La viñeta CSS solo queda para el respaldo SVG: encima del 3D volvería a redondear a 8 bits. Los degradados CSS llevan además una capa de ruido (`.grano`).
 - **En HalfFloat el brillo salía doble:** la mezcla del bloom tiene alfa ~2 y en 8 bits se recortaba a 1. Se recorta en `materialCopy`.
 - **Gasto medido** (mismo método que la 2.4, dos veces cada uno): GPU 16,9 y 17,6 % antes; 17,8 y 18,2 % después.
+
+## 2026-12-08 — Tarea 2.5: panel derecho, aprobaciones y agentes
+
+- **Contrato con campos opcionales, sin mensajes nuevos.** `agente` en las tareas de `progreso`, `coste` en `progreso` y en los datos de `ficha` y `listo`, y `previsto_eur` en `listo`. Sin ellos el HUD tendría que inventarse los agentes y el coste. `cerebro/` no cambia: el coordinador aún no manda escenas, progreso ni aprobaciones. Los manda el simulador.
+- **El panel se construye con `createElement` y `textContent`,** también los títulos que se descifran y las cifras que cuentan. Lo que no llega no se pinta. Sin `coste` no aparece el bloque.
+- **«N de M mensajes» sale siempre de `gasto`,** nunca fijo. Sin `gasto`, solo «Con tu suscripción: incluido». Se repinta al llegar cada `gasto`.
+- **«Aprobar todo» pide un segundo clic** (decisión del usuario). El primero cambia el botón a «¿Aprobar las N? Pulsa otra vez» en ámbar. Si en 4 s no hay segundo clic, o se pulsa Esc, vuelve sin hacer nada. Solo se aprueban las que estaban en pantalla en el primer clic, y una por una, con un `aprobar` cada una.
+- **Las aprobaciones pendientes siguen a la vista al cambiar de escena,** salvo con `reposo`. El id vuelve al cerebro tal cual llegó, sea texto o número.
+- **Se quedan la línea de luz de cada bloque y la fibra de los agentes** (decisión del usuario, como dicen ESTILO y la demo). Se quitan los «pasos» de la 2.2 y las tarjetas `.glass`. Las tareas no llevan línea entre los puntos.
+- **El panel tiene márgenes a izquierda y derecha** para que no se corten el giro en 3D, el fundido de detrás ni las aprobadas que vuelan hacia la esfera. Si no cabe, se desplaza con la rueda (sin barra).
+- **El simulador para a mitad de construir** con 3 aprobaciones y espera un `aprobar` por cada una. Un id que no conoce, o uno repetido, se ignora. «agentes» lleva directo a construir.
+- **Prueba en Edge sin ventana** (`test_panel.py`, sin el 3D): texto hostil en la ficha, las tareas y las aprobaciones; el reparto del coste; ✓ y ✕; y «Aprobar todo» con un clic, con dos, con Esc y pasado el plazo. Encontró un nombre repetido (`cabecera`) que rompía todo el script del HUD.

@@ -2,7 +2,8 @@
 
 Uso: python pruebas/simulador.py
 Escribe algo en el chat: pasa por pensar, ficha, equipo, construir y listo con los mensajes de docs/CONTRATO.md,
-y espera a que pulses los botones de la ficha y del equipo.
+y espera a que pulses los botones de la ficha y del equipo, y a mitad de construir a que apruebes o rechaces lo pendiente.
+Escribe «agentes» para ir directo a construir, con los agentes y las aprobaciones.
 Escribe «formato» para ver una respuesta con Markdown, código y texto malicioso que debe salir como texto."""
 from pathlib import Path
 import sys
@@ -39,10 +40,30 @@ def registro(texto):
     return {"tipo": "registro", "hora": time.strftime("%H:%M"), "texto": texto}
 
 
+COSTE = {"eur": 0.46, "tokens": 120000, "partes": [{"modelo": "opus", "para": "planifica", "eur": 0.21},
+                                                   {"modelo": "sonnet", "para": "construye", "eur": 0.22},
+                                                   {"modelo": "haiku", "para": "revisa", "eur": 0.03}]}
+REAL = 0.41
+TAREAS = [("Pensar las pantallas", "Diseñador"), ("Escribir el programa", "Programador"),
+          ("Probarlo", "Revisor"), ("Entregarlo", "Revisor")]
+APROBACIONES = [{"id": "a1", "que": "Crear la carpeta del proyecto", "por_que": "Ahí va el programa", "coste": None},
+                {"id": "a2", "que": "Instalar una librería de imágenes", "por_que": "Gratuita", "coste": None},
+                {"id": "a3", "que": "Leer tu carpeta Imágenes", "por_que": "Solo lectura", "coste": None}]
+
+
 def ficha(peticion, cambio=""):
     return escena("ficha", entendido=f"Quieres: {peticion}" + (f". Cambio: {cambio}" if cambio else ""),
                   supuesto="Es para ti y para este PC.", ideas="Guardar lo anterior para no perderlo.",
-                  no_hare="No publico ni gasto nada sin preguntarte.")
+                  no_hare="No publico ni gasto nada sin preguntarte.", coste=COSTE)
+
+
+def progreso(hechas):
+    """Las tareas con su agente: las `hechas` primeras terminadas y la siguiente en curso."""
+    tareas = [{"nombre": nombre, "agente": agente, "estado": "hecho" if i < hechas else "en_curso" if i == hechas else "pendiente"}
+              for i, (nombre, agente) in enumerate(TAREAS)]
+    parte = hechas / len(TAREAS)
+    return {"tipo": "progreso", "porcentaje": round(parte * 100), "tareas": tareas,
+            "coste": {"eur": round(REAL * parte, 2), "tokens": round(105000 * parte)}}
 
 
 MUESTRA = """Esto es **negrita**, esto *cursiva* y esto `código en línea`.
@@ -73,6 +94,7 @@ class Encargo:
         self._emitir, self.gasto = emitir, gasto
         self._espera = None  # la escena cuyos botones se esperan
         self._peticion = ""
+        self._pendientes = set()  # ids de las aprobaciones que se esperan
         self._candado = threading.Lock()  # un mensaje cada vez, como el coordinador
 
     def atender(self, mensaje):
@@ -81,6 +103,8 @@ class Encargo:
                 self._mensaje(mensaje["texto"])
             elif mensaje["tipo"] == "respuesta" and mensaje["a"] == self._espera:
                 self._boton(mensaje["opcion"])
+            elif mensaje["tipo"] == "aprobar" and mensaje.get("id") in self._pendientes:
+                self._aprobar(mensaje["id"], mensaje.get("si") is True)
 
     def _seguir(self, *mensajes):
         for mensaje in mensajes:
@@ -93,16 +117,45 @@ class Encargo:
         self._emitir(estado("EN ESPERA", frase))
 
     def _construir(self, *registros):
-        self._seguir(estado("TRABAJANDO", "Construyendo"), escena("construir"), *map(registro, registros),
-                     escena("listo", titulo="Tu programa está listo", texto="Es de mentira: lo ha inventado el simulador."))
+        self._seguir(estado("TRABAJANDO", "Construyendo"), escena("construir"), progreso(0), *map(registro, registros))
+        self._acabar()
+
+    def _empezar(self):
+        """Primera mitad de la construcción; luego espera a que apruebes o rechaces lo pendiente."""
+        self._seguir(estado("TRABAJANDO", "Construyendo"), escena("construir"), registro("Equipo creado"), progreso(0),
+                     progreso(1), registro("Pantallas diseñadas"), progreso(2),
+                     {"tipo": "aprobaciones", "proyecto": self._peticion, "items": APROBACIONES})
+        self._pendientes = {a["id"] for a in APROBACIONES}
+        self._parar("aprobaciones", "Esperando tus aprobaciones")
+
+    def _aprobar(self, id, si):
+        self._pendientes.discard(id)
+        que = next(a["que"] for a in APROBACIONES if a["id"] == id)
+        self._emitir(registro(f"{'Aprobado' if si else 'Rechazado'}: {que}"))
+        if not self._pendientes:
+            self._espera = None
+            self._seguir(estado("TRABAJANDO", "Construyendo"), registro("Programa escrito"))
+            self._acabar()
+
+    def _acabar(self):
+        self._seguir(progreso(3), registro("Pruebas superadas"), progreso(4),
+                     escena("listo", titulo="Tu programa está listo", texto="Es de mentira: lo ha inventado el simulador.",
+                            coste={"eur": REAL, "tokens": 105000}, previsto_eur=COSTE["eur"]))
         self._parar("listo", "Terminado")
 
     def _mensaje(self, texto):
         if texto.strip().lower() == "formato":
             self._emitir({"tipo": "respuesta_chat", "texto": MUESTRA})
             return
+        if self._espera == "aprobaciones":
+            self._emitir({"tipo": "respuesta_chat", "texto": "Antes aprueba o rechaza lo pendiente, a la derecha."})
+            return
+        if texto.strip().lower() == "agentes":
+            self._peticion = "Prueba de agentes"
+            self._empezar()
+            return
         if self._espera == "listo":
-            self._construir(f"Cambio pedido: {texto}", "Pruebas superadas")
+            self._construir(f"Cambio pedido: {texto}")
             return
         if self._espera == "ficha":
             self._seguir(estado("PENSANDO", "Cambiando la ficha"), ficha(self._peticion, texto),
@@ -122,12 +175,13 @@ class Encargo:
         self._espera = None
         if pedido == ("ficha", "vale"):
             self._seguir(registro("Ficha aprobada"),
-                         escena("equipo", texto="Para esto me hacen falta dos ayudantes.", pregunta=True,
+                         escena("equipo", texto="Para esto me hacen falta tres ayudantes.", pregunta=True,
                                 agentes=[{"nombre": "Diseñador", "para": "Pensar las pantallas"},
-                                         {"nombre": "Programador", "para": "Construirlo y probarlo"}]))
+                                         {"nombre": "Programador", "para": "Construirlo"},
+                                         {"nombre": "Revisor", "para": "Probarlo y entregarlo"}]))
             self._parar("equipo", "¿Creo el equipo?")
         elif pedido == ("equipo", "crear"):
-            self._construir("Equipo creado", "Pantallas diseñadas", "Programa escrito", "Pruebas superadas")
+            self._empezar()
         elif pedido in (("ficha", "cambiar"), ("listo", "cambios")):
             self._espera = pedido[0]
             self._emitir({"tipo": "respuesta_chat", "texto": "Escribe abajo qué quieres cambiar."})

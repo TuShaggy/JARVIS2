@@ -39,7 +39,7 @@ def test_cerebro_se_importa():
 
 def test_hud_pinta_estado_y_respuesta():
     hud = main.HUD.read_text(encoding="utf-8")
-    for tipo in ("estado", "respuesta_chat", "aviso", "gasto", "escena", "pensamiento", "registro"):
+    for tipo in ("estado", "respuesta_chat", "aviso", "gasto", "escena", "pensamiento", "registro", "progreso", "aprobaciones"):
         assert f'msg.tipo === "{tipo}"' in hud
     assert 'id="frase"' in hud
     # la esfera: data-modo (reposo, pensando, trabajando, hablando) y data-chispa los lee cerebro3d.js
@@ -131,10 +131,26 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
     assert enviar(tipo="mensaje", texto="en azul") == ["ficha"]
     assert enviar(tipo="respuesta", a="ficha", opcion="vale") == ["equipo"]
     antes = len(recibidos)
-    assert enviar(tipo="respuesta", a="equipo", opcion="crear") == ["construir", "listo"]
-    assert "TRABAJANDO" in [m.get("etiqueta") for m in recibidos[antes:]]
+    assert enviar(tipo="respuesta", a="equipo", opcion="crear") == ["construir"]  # se para en las aprobaciones
+    nuevos = recibidos[antes:]
+    assert "TRABAJANDO" in [m.get("etiqueta") for m in nuevos]
+    assert all(t["agente"] for m in nuevos if m["tipo"] == "progreso" for t in m["tareas"])
+    assert [m["items"][0]["id"] for m in nuevos if m["tipo"] == "aprobaciones"] == ["a1"]
+    assert enviar(tipo="mensaje", texto="otra cosa") == []  # no empieza otro encargo con aprobaciones pendientes
+    assert enviar(tipo="aprobar", id="no-existe", si=True) == []
+    assert enviar(tipo="aprobar", id="a1", si=True) == []
+    assert enviar(tipo="aprobar", id="a1", si=True) == []  # repetida, no cuenta
+    assert enviar(tipo="aprobar", id="a2", si=False) == []
+    assert enviar(tipo="aprobar", id="a3", si=True) == ["listo"]
+    listo = [m for m in recibidos if m["tipo"] == "escena" and m["nombre"] == "listo"][-1]["datos"]
+    assert listo["coste"]["eur"] and listo["previsto_eur"]
     assert enviar(tipo="respuesta", a="listo", opcion="cambios") == []
     assert enviar(tipo="mensaje", texto="más grande") == ["construir", "listo"]  # es un cambio, no otro encargo
     assert enviar(tipo="respuesta", a="listo", opcion="nuevo") == ["reposo"]
-    assert {m["tipo"] for m in recibidos} == {"estado", "escena", "pensamiento", "registro", "respuesta_chat", "gasto"}
+    assert enviar(tipo="mensaje", texto="agentes") == ["construir"]  # directo a construir, para ver los agentes
+    for id in ("a1", "a2", "a3"):
+        enviar(tipo="aprobar", id=id, si=True)
+    assert [m["nombre"] for m in recibidos if m["tipo"] == "escena"][-1] == "listo"
+    assert {m["tipo"] for m in recibidos} == {"estado", "escena", "pensamiento", "registro", "respuesta_chat", "gasto",
+                                              "progreso", "aprobaciones"}
     assert api.comprobar_conexion() == "listo"

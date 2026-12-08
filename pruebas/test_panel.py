@@ -1,0 +1,98 @@
+"""Panel derecho del HUD en Edge sin ventana: pinta lo que llega, nunca como HTML, y «Aprobar todo» pide un segundo clic."""
+import html
+import json
+import re
+import subprocess
+
+import pytest
+
+import main
+from test_markdown import EDGE, HOSTIL, MALO
+
+# Lo que hace de pywebview: apunta lo que el HUD envía al cerebro
+FALSO = """<base href="%(hud)s/"><script>
+  window.enviados = [];
+  window.pywebview = { api: new Proxy({}, { get: (_, k) => k === "enviar" ? async (m) => { enviados.push(m); } : async () => "listo" }) };
+</script>"""
+
+CASO = """<pre id="r"></pre><div id="control"></div><script>
+  const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+  const HOSTIL = %(hostil)s, r = {};
+  (async () => { try {
+    recibir({ tipo: "gasto", mensajes: 3, tope_mensajes: 40, tokens: 1, tope_tokens: 10 });
+    recibir({ tipo: "escena", nombre: "ficha", datos: { entendido: HOSTIL, coste: { eur: 0.46, tokens: 120000,
+      partes: [{ modelo: "opus", para: HOSTIL, eur: 0.21 }, { modelo: "sonnet", eur: 0.25 }] } } });
+    r.ficha = { coste: !!document.querySelector("#panel .cost"), sub: document.querySelector("#panel .sub").textContent,
+      tarjeta: $("cerebro").hasAttribute("data-tarjeta") };
+    recibir({ tipo: "gasto", mensajes: 4, tope_mensajes: 40, tokens: 1, tope_tokens: 10 });
+    r.ficha.sub2 = document.querySelector("#panel .sub").textContent;
+    recibir({ tipo: "escena", nombre: "listo", datos: { titulo: HOSTIL, texto: "y" } });
+    r.listoSinCoste = !document.querySelector("#panel .cost");
+    recibir({ tipo: "escena", nombre: "construir" });
+    recibir({ tipo: "progreso", porcentaje: 50, coste: { eur: 0.2 }, tareas: [
+      { nombre: HOSTIL, estado: "hecho", agente: "Diseñador" }, { nombre: "b", estado: "en_curso", agente: "Programador" }] });
+    r.progreso = { pct: $("pct").textContent, tareas: [...$("tareas").children].map((li) => li.className),
+      gastado: $("gastado").textContent };
+    recibir({ tipo: "aprobaciones", proyecto: "p", items: [{ id: "a1", que: HOSTIL, por_que: HOSTIL, coste: null }, { id: 2, que: "dos" }] });
+    document.querySelector('#apr li button[data-si="true"]').click();
+    await pausa(50);
+    document.querySelector('#apr li:last-child button[data-si="false"]').click();
+    await pausa(50);
+    r.una = enviados.splice(0);
+
+    recibir({ tipo: "aprobaciones", proyecto: "p", items: [{ id: "a3", que: "tres" }, { id: "a4", que: "cuatro" }] });
+    let todo = document.querySelector("[data-todo]");
+    todo.click(); await pausa(50);
+    r.unClic = { enviados: enviados.length, texto: todo.textContent };
+    todo.click(); await pausa(50);
+    r.dosClics = enviados.splice(0).map((m) => [m.tipo, m.id, m.si]);
+
+    recibir({ tipo: "aprobaciones", proyecto: "p", items: [{ id: "a5", que: "cinco" }] });
+    todo = document.querySelector("[data-todo]");
+    todo.click(); dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    r.esc = todo.textContent;
+    todo.click(); await pausa(4500);  // sin segundo clic en 4 s, vuelve solo
+    r.plazo = todo.textContent;
+    todo.click(); await pausa(50);
+    r.trasPlazo = enviados.length;
+
+    const nodos = [...$("panel").querySelectorAll("*")];
+    r.etiquetas = [...new Set(nodos.map((n) => n.localName))];
+    r.texto = $("panel").textContent;
+    r.ejecutado = window.pwned || 0;
+    $("control").innerHTML = '<img src="x" onerror="%(malo)s">';  // así sí se ejecutaría
+    await pausa(300);
+    r.control = window.pwned || 0;
+    $("r").textContent = JSON.stringify(r);
+  } catch (e) { $("r").textContent = JSON.stringify({ error: e.stack, r }); } })();
+</script>"""
+
+
+def abrir_hud(tmp_path):
+    hud = main.HUD.read_text(encoding="utf-8")
+    hud = re.sub(r'<script src="(lib/[^"]+|cerebro3d\.js)"></script>\n', "", hud)  # sin 3D: aquí solo cuenta el panel
+    hud = hud.replace("<head>", "<head>" + FALSO % {"hud": main.HUD.parent.as_uri()}, 1)
+    hud = hud.replace("</body>", CASO % {"hostil": json.dumps(HOSTIL).replace("<", "\\u003c"), "malo": MALO} + "</body>", 1)
+    pagina = tmp_path / "panel.html"
+    pagina.write_text(hud, encoding="utf-8")
+    dom = subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", "--no-first-run", "--allow-file-access-from-files",
+                          f"--user-data-dir={tmp_path / 'perfil'}", "--virtual-time-budget=20000", "--dump-dom", pagina.as_uri()],
+                         capture_output=True, encoding="utf-8", timeout=90).stdout
+    return json.loads(html.unescape(re.search(r'<pre id="r">(.*?)</pre>', dom, re.S).group(1)))
+
+
+@pytest.mark.skipif(not EDGE, reason="sin Microsoft Edge")
+def test_panel_pinta_lo_que_llega_y_aprobar_todo_pide_confirmar(tmp_path):
+    r = abrir_hud(tmp_path)
+    assert "error" not in r, r
+    assert r["ejecutado"] == 0 and r["control"] == 1  # nada del cerebro se ejecuta, y la prueba sí lo detectaría
+    assert "<img src=x" in r["texto"] and "<script>" in r["texto"]
+    assert not {"img", "script", "svg", "iframe", "a"} & set(r["etiquetas"])
+    assert r["ficha"] == {"coste": True, "tarjeta": True, "sub": "Con tu suscripción: incluido · 3 de tus 40 mensajes de hoy",
+                          "sub2": "Con tu suscripción: incluido · 4 de tus 40 mensajes de hoy"}
+    assert r["listoSinCoste"]
+    assert r["progreso"] == {"pct": "50%", "tareas": ["done", "now"], "gastado": "Gastado si fuera por API: 0,20 € de 0,46 € previstos"}
+    assert r["una"] == [{"tipo": "aprobar", "id": "a1", "si": True}, {"tipo": "aprobar", "id": 2, "si": False}]
+    assert r["unClic"] == {"enviados": 0, "texto": "¿Aprobar las 2? Pulsa otra vez"}
+    assert r["dosClics"] == [["aprobar", "a3", True], ["aprobar", "a4", True]]
+    assert r["esc"] == "Aprobar todo" and r["plazo"] == "Aprobar todo" and r["trasPlazo"] == 0

@@ -80,7 +80,7 @@
   // en 8 bits el alfa del brillo (~2) se recortaba a 1; en HalfFloat no, y el brillo se sumaría doble
   bloom.materialCopy.fragmentShader = bloom.materialCopy.fragmentShader.replace("opacity * texel", "min( opacity * texel, 1.0 )");
   composer.addPass(bloom);
-  // Pase final: la viñeta (la misma de .vineta en index.html) y un ruido fijo de ±1/255 al pasar a 8 bits
+  // Pase final: la viñeta (la misma de .vineta en base.css) y un ruido fijo de ±1/255 al pasar a 8 bits
   composer.addPass(new THREE.ShaderPass({
     uniforms: { tDiffuse: { value: null } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,

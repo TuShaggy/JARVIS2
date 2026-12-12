@@ -1,0 +1,31 @@
+.etiqueta { margin-top: 14px; font: 500 11px var(--f); letter-spacing: 0.18em; text-transform: uppercase; color: #6F8596; }
+button { user-select: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; cursor: pointer;
+  font: 500 14px var(--f); color: #DCE9F2; background: rgba(143,166,182,0.14); }
+button.principal { background: var(--cy); color: #04070D; }
+:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+dialog { width: min(420px, 90vw); box-sizing: border-box; padding: 24px; color: #DCE9F2;
+  border: 1px solid transparent; border-radius: 14px;
+  background: linear-gradient(#04070D, #04070D) padding-box,
+    linear-gradient(135deg, #7FE7EE, rgba(127,231,238,0.06) 45% 60%, rgba(127,231,238,0.6)) border-box; }
+dialog[open] { animation: entrar 0.7s ease-out both; }
+dialog::backdrop { background: rgba(4,7,13,0.75); }
+dialog .etiqueta { margin: 0 0 16px; }
+label { display: block; margin-bottom: 8px; font-size: 14px; color: #8FA6B6; }
+input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: rgba(127,231,238,0.08); color: #DCE9F2; font: inherit; }
+.fila { margin-bottom: 12px; padding: 12px; border-radius: 8px; background: rgba(127,231,238,0.05); }
+.acciones { display: flex; gap: 8px; }
+dialog .estado { margin: 8px 0 12px; }
+.estado[data-tipo="guardada"] { color: #5FD39A; }
+.estado[data-tipo="falta"], .estado[data-tipo="error"] { color: #FFC46E; }
+#cerrar { display: flex; justify-content: flex-end; position: sticky; bottom: -24px; margin-bottom: -24px;
+  padding: 12px 0 24px; background: #04070D; }
+dialog { color-scheme: dark; }
+#conexion { border: 0; margin: 0 0 20px; min-width: 0; }
+#conexion legend { float: left; width: 100%; padding: 0; }
+.opcion { clear: both; display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; color: #DCE9F2; }
+.opcion input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #7FE7EE; }
+.opcion:has(:disabled) { color: #6F8596; }
+.pista { margin: 0 0 4px 28px; font-size: 12px; color: #8FA6B6; }
+#comprobar[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.solo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

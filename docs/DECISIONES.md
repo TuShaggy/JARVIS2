@@ -219,3 +219,9 @@
 - **Quedan en `estado: borrador` y nada los lee** (solo su nombre, para no proponerlos otra vez). Antes de ponerlos a trabajar (3.4) el usuario verá y aprobará sus instrucciones.
 - **Lo decidido va al final de las instrucciones de Claude** (las 10 últimas líneas de aprobado, rechazado y agentes, y los nombres que ya existen): sin llamadas extra y con pocos tokens.
 - **La propuesta sale de la misma llamada que la ficha** (`agentes` dentro de `<ficha>`). El nombre se limpia, no se pisa ningún archivo, y el modelo solo puede ser haiku, sonnet u opus.
+
+## 2026-12-12 — Orden interno antes de la 3.4
+
+- **Un archivo, un trabajo.** `hud/index.html` y `cerebro/coordinador.py` crecían con cada tarea; se parten antes de la 3.4, moviendo el código sin reescribirlo. Ni el contrato ni el aspecto cambian.
+- **En el cerebro:** el coordinador reparte los mensajes y habla con Claude; `botones.py` es lo que pasa al pulsar en el HUD, `ficha.py` lee la respuesta y `historial.py` la guarda.
+- **En el HUD, archivos sueltos sin módulos ni paso de compilación:** comparten nombres como antes. El orden de `<link>` y `<script>` en `index.html` importa (cascada y dependencias) y `test_arranque.py` exige la lista exacta: al añadir un archivo, se apunta allí.

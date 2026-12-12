@@ -1,0 +1,20 @@
+@keyframes subir { from { opacity: 0; translate: 0 14px; } }
+@keyframes girar { to { transform: rotate(-360deg); } }
+@keyframes nucleo { 50% { transform: scale(1.08); opacity: 1; } 0%, 100% { opacity: 0.9; } }
+@keyframes latir { 50% { opacity: .35; } }
+@keyframes destello { to { stroke-dashoffset: 0; } }
+@keyframes entrar { from { opacity: 0; transform: translateY(12px); } }
+@keyframes msgin { from { opacity: 0; transform: translateX(-14px); filter: blur(6px); } }
+@keyframes msgme { from { opacity: 0; transform: translateX(14px); filter: blur(6px); } }
+@keyframes blkin { from { opacity: 0; transform: translateZ(var(--z, 0px)) translateX(30px); filter: blur(8px); } }
+@keyframes trazo { from { transform: scaleY(0); } }
+@keyframes crecer { from { width: 0; } }
+@keyframes absorber { 60% { opacity: .6; transform: translateX(-60px) scale(.9); } to { opacity: 0; transform: translateX(-260px) scale(.4); max-height: 0; padding: 0; } }
+@keyframes rechazar { to { opacity: 0; transform: translateX(40px); max-height: 0; padding: 0; } }
+@keyframes confirmar { from { opacity: .3; filter: blur(6px); } }
+@keyframes brillo { 50% { box-shadow: 0 0 34px rgba(255,196,110,.45); } }
+@keyframes escribir { from { clip-path: inset(0 100% 0 0); } }
+@keyframes dibujar { from { stroke-dashoffset: 1; } }
+@keyframes brotar { from { transform: scale(0); opacity: 0; } }
+@keyframes palabra { to { opacity: 1; filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .msg .w { opacity: 1; filter: none; transform: none; } }

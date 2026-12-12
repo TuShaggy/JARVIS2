@@ -3,6 +3,18 @@ import re
 
 import main
 
+CSS = ["base.css", "chat.css", "panel.css", "escenario.css", "movimiento.css", "configuracion.css", "fotogramas.css"]
+JS = ["markdown.js", "comun.js", "configuracion.js", "panel.js", "aprobaciones.js", "chat.js", "ventana.js", "vistas.js",
+      "lib/three.min.js", "lib/CopyShader.js", "lib/LuminosityHighPassShader.js", "lib/EffectComposer.js", "lib/RenderPass.js",
+      "lib/ShaderPass.js", "lib/UnrealBloomPass.js", "cerebro3d.js"]  # Three antes que el cerebro
+
+
+def hud_entero():
+    """index.html y el texto de todo lo que enlaza (menos lib/): un archivo sin enlazar no cuenta."""
+    index = main.HUD.read_text(encoding="utf-8")
+    enlazados = re.findall(r'<(?:link rel="stylesheet" href|script src)="([^"]+)"', index)
+    return "\n".join([index] + [(main.HUD.parent / r).read_text(encoding="utf-8") for r in enlazados if not r.startswith("lib/")])
+
 
 def test_main_encuentra_el_hud():
     assert main.HUD.is_file()
@@ -15,7 +27,7 @@ def test_hud_sin_internet_y_con_sus_fuentes():
         if archivo.suffix in {".html", ".css", ".js"} and "lib" not in archivo.relative_to(hud).parts[:1]:  # lib/: terceros, solo cadenas
             texto = archivo.read_text(encoding="utf-8")
             assert not re.search(r"""(https?:|wss?:|["'(]\s*)//""", texto), archivo
-    fuentes = re.findall(r'url\("(fuentes/[^"]+)"\)', main.HUD.read_text(encoding="utf-8"))
+    fuentes = re.findall(r'url\("(fuentes/[^"]+)"\)', hud_entero())
     assert fuentes
     for ruta in fuentes:
         assert (hud / ruta).is_file(), ruta
@@ -27,8 +39,9 @@ def test_hud_sin_internet_y_con_sus_fuentes():
 def test_todo_script_del_hud_es_local():
     texto = main.HUD.read_text(encoding="utf-8")
     scripts = re.findall(r'<script src="([^"]+)"', texto)
-    assert scripts[:3] == ["markdown.js", "vistas.js", "lib/three.min.js"] and scripts[-1] == "cerebro3d.js"  # Three antes que el cerebro
-    for ruta in scripts:
+    hojas = re.findall(r'<link rel="stylesheet" href="([^"]+)"', texto)
+    assert scripts == JS and hojas == CSS  # el orden importa: comparten nombres y la cascada
+    for ruta in scripts + hojas:
         assert not re.match(r"[a-z]+:|//", ruta), ruta
         assert (main.HUD.parent / ruta).is_file(), ruta
 
@@ -45,7 +58,7 @@ def test_cerebro_se_importa():
 
 
 def test_hud_pinta_estado_y_respuesta():
-    hud = main.HUD.read_text(encoding="utf-8")
+    hud = hud_entero()
     for tipo in ("estado", "respuesta_chat", "aviso", "gasto", "escena", "pensamiento", "registro", "progreso", "aprobaciones", "vista"):
         assert f'msg.tipo === "{tipo}"' in hud
     assert 'id="frase"' in hud
@@ -55,7 +68,7 @@ def test_hud_pinta_estado_y_respuesta():
 
 
 def test_hud_reposo_con_cerebro_y_cabecera_que_arrastra():
-    hud = main.HUD.read_text(encoding="utf-8")
+    hud = hud_entero()
     assert 'class="cerebro' in hud and "<svg" in hud
     assert "{{" not in hud  # el SVG de la maqueta venía con plantillas
     assert 'class="arrastre"' in hud and "function ventanaMaximizada(" in hud
@@ -65,7 +78,7 @@ def test_hud_reposo_con_cerebro_y_cabecera_que_arrastra():
 
 def test_el_texto_se_puede_seleccionar_menos_en_cabecera_y_botones():
     assert "text_select=True" in inspect.getsource(main.abrir)
-    hud = main.HUD.read_text(encoding="utf-8")
+    hud = hud_entero()
     assert re.search(r"header \{[^}]*user-select: none", hud) and re.search(r"button \{ user-select: none", hud)
 
 

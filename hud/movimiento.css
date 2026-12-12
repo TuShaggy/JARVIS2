@@ -1,0 +1,22 @@
+@media (prefers-reduced-motion: no-preference) {
+  .ln .t { animation: escribir .5s steps(var(--st)) backwards; }
+  .nota { animation: subir .7s cubic-bezier(.2,.7,.2,1) both; }
+  .fv .trazo { animation: dibujar .9s cubic-bezier(.2,.7,.2,1) backwards; }
+  .fv .pop { animation: brotar .7s cubic-bezier(.2,1.4,.4,1) backwards; }
+  .orbit { animation: girar 240s linear infinite; transform-box: view-box; transform-origin: 320px 320px; }
+  .breathe { animation: nucleo 4s ease-in-out infinite; transform-box: view-box; transform-origin: 320px 320px; }
+  .fire { opacity: 1; stroke-dasharray: 6 100; stroke-dashoffset: 106; animation: destello 8s linear infinite; }
+  [data-modo="pensando"] .fire, [data-modo="pensando"] .breathe, [data-modo="trabajando"] .fire, [data-modo="trabajando"] .breathe { animation-duration: 1.8s; }
+  .punto[data-tipo] { animation: latir 3s ease-in-out infinite; }
+  #estado::before { animation: latir 2s ease-in-out infinite; }
+  .ah i { animation: latir 1.6s ease-in-out infinite; }
+  .rise { animation: subir 0.7s cubic-bezier(.2,.7,.2,1) both; }
+  .blk, .acts { animation: blkin .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0s); }
+  .blk::before { animation: trazo .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0s); }
+  .seg i { animation: crecer 1.1s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--d, 0s) + .3s); }
+  .sh i, .steps li.now::before { animation: latir 1.2s ease-in-out 3; }  /* late al llegar y se queda fijo: latir siempre gastaba ~1 punto de CPU */
+  .apr li.ok { animation: absorber .9s cubic-bezier(.5,0,.7,.4) forwards; }
+  .apr li.ko { animation: rechazar .6s ease forwards; }
+  .act[data-confirmar] { animation: confirmar .5s cubic-bezier(.2,.7,.2,1) both, brillo 1.2s ease-in-out .5s infinite; }
+}
+.fire { opacity: 0; }

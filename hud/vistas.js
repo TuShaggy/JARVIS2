@@ -1,5 +1,5 @@
 /* Modo contenido: el escenario con las vistas que manda `vista` (docs/CONTRATO.md). Portado de docs/diseno/demo-v2.html.
-   Usa $, el, esNumero y quieto de index.html y Markdown.colorear. Todo texto entra con textContent; nunca HTML. */
+   Usa $ (comun.js), el, esNumero y quieto (panel.js) y Markdown.colorear. Todo texto entra con textContent; nunca HTML. */
 const Vistas = (() => {
   const NOMBRES = { carpetas: "Carpetas", codigo: "Código" };
   const abiertas = new Map();  // nombre -> { caja, titulo, porque }

@@ -21,3 +21,6 @@ logs/
 *.log
 .DS_Store
 Thumbs.db
+
+# Instrucciones del supervisor (solo en este PC)
+docs/SUPERVISOR JARVIS.md

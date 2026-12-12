@@ -49,8 +49,11 @@ class Api:
         self._ventana.evaluate_js(f"recibir({json.dumps(mensaje)})")
 
     def _al_cargar(self):
-        """Enseña el gasto de hoy nada más abrir."""
+        """Enseña el gasto de hoy nada más abrir, y la ficha y los permisos que quedaron sin aprobar."""
         self._emitir(self._coordinador.gasto())
+        for mensaje in (self._coordinador.ficha(), self._coordinador.aprobaciones()):
+            if mensaje:
+                self._emitir(mensaje)
 
     def conexion(self):
         return {"proveedor": claude.leer_proveedor(self._ajustes),

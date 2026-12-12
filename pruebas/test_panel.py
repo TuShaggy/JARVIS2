@@ -43,6 +43,7 @@ CASO = """<pre id="r"></pre><div id="control"></div><script>
     document.querySelector('#apr li:last-child button[data-si="false"]').click();
     await pausa(50);
     r.una = enviados.splice(0);
+    await pausa(1100);  // el bloque ya decidido termina de irse
 
     recibir({ tipo: "aprobaciones", proyecto: "p", items: [{ id: "a3", que: "tres" }, { id: "a4", que: "cuatro" }] });
     let todo = document.querySelector("[data-todo]");
@@ -51,7 +52,10 @@ CASO = """<pre id="r"></pre><div id="control"></div><script>
     todo.click(); await pausa(50);
     r.dosClics = enviados.splice(0).map((m) => [m.tipo, m.id, m.si]);
 
-    recibir({ tipo: "aprobaciones", proyecto: "p", items: [{ id: "a5", que: "cinco" }] });
+    recibir({ tipo: "aprobaciones", proyecto: HOSTIL, items: [{ id: "a5", que: "cinco" }] });
+    r.espera = document.querySelector("#apr li").dataset.id;  // todavía el anterior
+    await pausa(1100);
+    r.proyecto = document.querySelector("#apr p").textContent;
     todo = document.querySelector("[data-todo]");
     todo.click(); dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     r.esc = todo.textContent;
@@ -105,6 +109,7 @@ def test_panel_pinta_lo_que_llega_y_aprobar_todo_pide_confirmar(tmp_path):
     assert r["agentesListo"] == [True, True]  # con listo vuelven a la esfera
     assert r["una"] == [{"tipo": "aprobar", "id": "a1", "si": True}, {"tipo": "aprobar", "id": 2, "si": False}]
     assert r["unClic"] == {"enviados": 0, "texto": "¿Aprobar las 2? Pulsa otra vez"}
+    assert r["espera"] == '"a3"' and r["proyecto"] == HOSTIL  # el nombre del proyecto, como texto
     assert r["dosClics"] == [["aprobar", "a3", True], ["aprobar", "a4", True]]
     assert r["esc"] == "Aprobar todo" and r["plazo"] == "Aprobar todo" and r["trasPlazo"] == 0
 

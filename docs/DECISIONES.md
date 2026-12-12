@@ -202,3 +202,12 @@
 - **«Aprobar ficha» aún no construye** (3.1): se anota («herramienta» en el historial, que no va a Claude), se registra y avisa «Ficha aprobada; aún no sé construirla». El equipo llega en la 3.3.
 - **Texto de la ficha sin tocar, pintado con `textContent`** (3.1): el cerebro no filtra HTML y el HUD nunca lo interpreta. Lo prueba `test_panel.py` con `<b>x</b>`.
 - **Una ficha nueva vacía el registro del panel** (3.1): si no, el «Ficha aprobada» de la anterior quedaba debajo de la nueva y parecía aprobada. El `registro` «Ficha preparada» llega después de la escena, así que sobrevive. Cambio solo del HUD.
+
+## 2026-12-12 — Tarea 3.2: bandeja de aprobaciones
+
+- **Los permisos salen de la misma llamada que la ficha** (`proyecto` y `permisos` dentro de `<ficha>`): una segunda llamada gastaría más. Entran en la bandeja al aprobar la ficha.
+- **Sin campos nuevos en el contrato:** `aprobaciones` (`proyecto`, `id`, `que`, `por_que`, `coste`) y `aprobar` (`id`, `si`) ya estaban. `coste` va vacío.
+- **Se guarda en `%LOCALAPPDATA%\JARVIS2\bandeja.json`,** tapado antes de escribir y con escritura atómica. Si el archivo se estropea, JARVIS falla en vez de pisarlo.
+- **Un proyecto cada vez, el más antiguo.** El HUD enseña su nombre y espera 1 s antes de poner el siguiente, para que un doble clic no decida un permiso de otro proyecto.
+- **Aprobar aún no ejecuta nada:** llega con la 3.3 y la 3.4.
+- **La última ficha sin aprobar se guarda en `ficha.json`** y se vuelve a enseñar al abrir: al usarlo, cerrar antes de aprobar la perdía junto con sus permisos, y Claude seguía creyéndola en pantalla. Sustituye a la anterior si llega otra.

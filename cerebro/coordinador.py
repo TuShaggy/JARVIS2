@@ -1,7 +1,7 @@
 """Coordinador: recibe los mensajes del chat, contesta con Claude y lo apunta todo en el historial.
 
-Habla solo con mensajes de docs/CONTRATO.md: entran `mensaje` y `respuesta` (de la ficha) y salen `estado`, `respuesta_chat`,
-`escena` (ficha), `registro`, `aviso` y `gasto`."""
+Habla solo con mensajes de docs/CONTRATO.md: entran `mensaje`, `respuesta` (de la ficha) y `aprobar`, y salen `estado`,
+`respuesta_chat`, `escena` (ficha), `registro`, `aviso`, `aprobaciones` y `gasto`."""
 from datetime import datetime
 import json
 import re
@@ -9,6 +9,7 @@ from pathlib import Path
 import threading
 
 from . import claude, precios, tapar
+from .bandeja import Bandeja, guardar_json
 
 AGENTE = Path(__file__).parent.parent / "agentes" / "coordinador.md"
 CONTEXTO = 20  # mensajes que se envían a Claude: `claude -p` reenvía la conversación entera en cada llamada
@@ -75,11 +76,19 @@ class Coordinador:
         """emitir(mensaje) lleva cada mensaje del contrato al HUD en cuanto ocurre."""
         self._conexion, self._historial, self._emitir, self._sistema = conexion, historial, emitir, sistema
         self._candado = threading.Lock()  # un mensaje cada vez, para que el historial no se cruce
+        self._bandeja = Bandeja(historial.ruta.with_name("bandeja.json"))
+        self._sin_aprobar = historial.ruta.with_name("ficha.json")  # la última ficha, hasta que se aprueba
 
     def atender(self, mensaje):
-        if isinstance(mensaje, dict) and mensaje.get("tipo") == "respuesta" and mensaje.get("a") == "ficha"                 and mensaje.get("opcion") in ("vale", "cambiar"):
+        if isinstance(mensaje, dict) and mensaje.get("tipo") == "respuesta" and mensaje.get("a") == "ficha" \
+                and mensaje.get("opcion") in ("vale", "cambiar"):
             with self._candado:
                 self._responder_ficha(mensaje["opcion"])
+            return
+        if isinstance(mensaje, dict) and mensaje.get("tipo") == "aprobar" and isinstance(mensaje.get("id"), str) \
+                and isinstance(mensaje.get("si"), bool):
+            with self._candado:
+                self._decidir(mensaje["id"], mensaje["si"])
             return
         if not (isinstance(mensaje, dict) and mensaje.get("tipo") == "mensaje"
                 and isinstance(mensaje.get("texto"), str) and mensaje["texto"].strip()):
@@ -116,10 +125,11 @@ class Coordinador:
             self._historial.anotar("error", type(exc).__name__)  # para que no quede una pregunta sin rastro
             raise
         texto = self._historial.anotar("jarvis", texto, modelo=claude.MODELO, gasto=gasto)
-        ficha = _ficha(texto)
+        ficha, propuesta = _ficha(texto)
         if ficha:
+            guardar_json(self._sin_aprobar, {"datos": ficha, "proyecto": propuesta[0], "permisos": propuesta[1]})
             return [{"tipo": "escena", "nombre": "ficha", "datos": ficha},
-                    {"tipo": "registro", "hora": datetime.now().strftime("%H:%M"), "texto": "Ficha preparada"}]
+                    _registro("Ficha preparada")]
         return [{"tipo": "respuesta_chat", "texto": texto}]
 
     def _responder_ficha(self, opcion):
@@ -127,8 +137,42 @@ class Coordinador:
         if opcion != "vale":
             return
         self._historial.anotar("herramienta", "Ficha aprobada")
-        self._emitir({"tipo": "registro", "hora": datetime.now().strftime("%H:%M"), "texto": "Ficha aprobada"})
+        self._emitir(_registro("Ficha aprobada"))
         self._emitir({"tipo": "aviso", "nivel": "info", "texto": "Ficha aprobada; aún no sé construirla"})
+        guardada = self._leer_ficha()
+        if not guardada:
+            return  # un segundo clic no duplica los permisos
+        if guardada["permisos"]:
+            self._bandeja.anadir(guardada["proyecto"], guardada["permisos"])
+            self._emitir(self.aprobaciones())
+        self._sin_aprobar.unlink()  # después de la bandeja: si algo falla, la ficha sigue ahí
+
+    def ficha(self):
+        """La escena de la ficha sin aprobar, o None."""
+        guardada = self._leer_ficha()
+        return {"tipo": "escena", "nombre": "ficha", "datos": guardada["datos"]} if guardada else None
+
+    def _leer_ficha(self):
+        try:
+            return json.loads(self._sin_aprobar.read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            return None  # una ficha estropeada se puede volver a pedir
+
+    def aprobaciones(self):
+        """Lo pendiente del proyecto más antiguo, o None."""
+        return self._bandeja.pendientes()
+
+    def _decidir(self, id, si):
+        decidido = self._bandeja.decidir(id, si)
+        if not decidido:
+            return
+        que, era_el_ultimo = decidido
+        texto = f"{'Aprobado' if si else 'Rechazado'}: {que}"
+        self._historial.anotar("herramienta", texto)
+        self._emitir(_registro(texto))
+        siguiente = self.aprobaciones() if era_el_ultimo else None
+        if siguiente:
+            self._emitir(siguiente)
 
     def _conversacion(self):
         """Lo último de la charla, ya tapado: ninguna clave llega a Claude."""
@@ -139,23 +183,35 @@ class Coordinador:
 
 
 def _ficha(texto):
-    """Los `datos` de la escena ficha si la respuesta trae un bloque <ficha>{json}</ficha> válido; si no, None (es charla).
+    """Si la respuesta trae un bloque <ficha>{json}</ficha> válido, (`datos` de la escena ficha, (proyecto, permisos));
+    si no, (None, None): es charla.
     Los textos van tal cual: el HUD los pinta con textContent. El coste lo calcula precios.py, no la IA."""
     encontrada = FICHA.search(texto)
     try:
         crudo = json.loads(encontrada.group(1)) if encontrada else None
     except ValueError:
-        return None
+        return None, None
     if not isinstance(crudo, dict):
-        return None
-    datos = {c: crudo[c].strip() for c in CAMPOS_FICHA if isinstance(crudo.get(c), str) and crudo[c].strip()}
+        return None, None
+    datos = {c: _texto(crudo.get(c)) for c in CAMPOS_FICHA if _texto(crudo.get(c))}
     if not datos:
-        return None
+        return None, None
     try:
         datos["coste"] = precios.estimar(crudo.get("tamano"))
     except ValueError:
         pass  # sin tamaño válido el HUD no pinta el bloque de coste
-    return datos
+    lista = crudo.get("permisos") if isinstance(crudo.get("permisos"), list) else []
+    permisos = [(_texto(p.get("que")), _texto(p.get("por_que"))) for p in lista if isinstance(p, dict)]
+    proyecto = _texto(crudo.get("proyecto")) or datos.get("entendido", "Encargo")
+    return datos, (proyecto[:60], [p for p in permisos if p[0]])
+
+
+def _texto(valor):
+    return tapar.tapar(valor.strip())[0] if isinstance(valor, str) else ""
+
+
+def _registro(texto):
+    return {"tipo": "registro", "hora": datetime.now().strftime("%H:%M"), "texto": texto}
 
 
 def _fallo(texto):

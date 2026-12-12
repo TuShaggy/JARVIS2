@@ -33,7 +33,7 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 ## Fase 3 — Trabajar en proyectos
 
 - [x] 3.1 Ficha antes de empezar, con coste estimado si fuera por API (precios en un archivo de configuración).
-- [ ] 3.2 Bandeja de aprobaciones por proyecto.
+- [x] 3.2 Bandeja de aprobaciones por proyecto.
 - [ ] 3.3 Fábrica de agentes: propone y crea agentes en `agentes/`.
 - [ ] 3.4 Progreso y aviso al terminar, con el coste real si fuera por API frente al previsto.
 
@@ -60,3 +60,4 @@ Cada conexión llega como agente o función, con su cambio en el HUD y su clave 
 - Mostrar páginas web en el HUD con animación.
 - Reproducir vídeos en el HUD.
 - Modo escritorio: la bola de JARVIS flotando sobre el escritorio cuando no está en grande (para jugar o navegar).
+- Aprobaciones sin interrumpir: que aparezcan sin cortar lo que se está viendo, avisar solo si todo queda parado, agrupar las parecidas y reglas «siempre permitir» definidas por el usuario.

@@ -778,6 +778,8 @@
 
   /* Aprobaciones: ✓ / ✕ una a una, o «Aprobar todo» con un segundo clic que lo confirma. */
   function aprobaciones(msg) {
+    // el anterior aún se está yendo: se espera, para que vuele y un doble clic no decida el proyecto siguiente
+    if ($("apr") && !pendientes().length) return void setTimeout(() => { $("apr")?.remove(); aprobaciones(msg); }, 1000);
     cancelarTodo();
     Vistas.cerrar();
     if ($("apr")) $("apr").remove();
@@ -805,7 +807,7 @@
       todo.dataset.todo = "";
       fila.append(todo);
       orden = 0;
-      const apr = bloque(60, [cab, lista, fila], "apr");
+      const apr = bloque(60, [cab, msg.proyecto ? el("p", "lbl", msg.proyecto) : null, lista, fila], "apr");
       apr.id = "apr";
       panel.append(apr);
       contar();

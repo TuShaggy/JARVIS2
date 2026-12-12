@@ -28,7 +28,7 @@ const Markdown = (() => {
     palabra(destino, texto);
   }
 
-  // shortcut: un solo resaltador para todos los lenguajes; la vista grande de código (2.6) puede pedir más
+  // shortcut: un solo resaltador para todos los lenguajes, también en la vista de código; afinar si se lee mal
   function colorear(destino, codigo, lenguaje) {
     const comentario = /^(py|python|sh|bash|shell|powershell|ps1|ya?ml|toml|ruby|rb|r)$/i.test(lenguaje) ? "#.*"
       : /^(sql|lua)$/i.test(lenguaje) ? "--.*"
@@ -117,5 +117,5 @@ const Markdown = (() => {
     }
   }
 
-  return { pintar };
+  return { pintar, colorear };
 })();

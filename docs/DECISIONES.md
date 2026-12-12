@@ -167,3 +167,20 @@
 - **El interior se rellena:** 10.000 puntos en total, la corteza igual (6.120) y 3.880 dentro, repartidos, más finos y tenues, con deriva suave en el shader.
 - **La señal de actividad pasa a destellos de puntos interiores,** con los mismos valores de `STATES` y `data-chispa` que movían las chispas. Las fibras de los agentes se quedan.
 - **Sin medir CPU/GPU** (decisión del usuario): cambio pequeño. Si se notan tirones, medir con el método de la 2.5.
+
+## 2026-12-12 — Tarea 2.6: modo contenido
+
+- **`cerebro/` no cambia.** El coordinador aún no manda escenas ni vistas: las manda el simulador (`carpetas` y `código`), igual que en la 2.2 y la 2.5. El contrato lo fijó e59c3da.
+- **Cada `vista` lleva el estado completo,** no solo lo nuevo. El HUD compara con lo que ya pintó: del código solo escribe las líneas nuevas y de las carpetas solo lanza chispas por los archivos que suben.
+- **El usuario manda sobre la vista abierta:** si pulsa un botón de vista, las órdenes del cerebro no se la quitan mientras pida esa misma vista; y tras ✕ no se reabre hasta que el cerebro pida otra distinta. Cualquier `escena` o `aprobaciones` cierra el escenario para que se vean.
+- **Topes:** 40 carpetas dibujadas (el resto se cuenta con «Y N CARPETAS MÁS»), 30 chispas a la vez y 80 puntos de origen como mucho.
+- **Esfera en la esquina:** dibuja 4.000 partículas de las 10.000 (la corteza va repartida, así que la esfera sigue entera), con puntos al 70 % y menos brillo.
+- **El texto del cerebro entra siempre como texto:** `textContent` o `append` de cadenas. El código pasa por `Markdown.colorear`, que crea spans con `textContent`. No hay `innerHTML` en `vistas.js`; el único del HUD es una cadena fija. `test_vista.py` lo comprueba con un nombre hostil.
+- **Gasto medido** (método de la 2.5: simulador con su árbol de procesos, 25 s de espera, 60 s de CPU y 60 muestras de GPU, 2 tandas alternas, 16 núcleos, 9 procesos). Con la vista de carpetas abierta y la esfera en la esquina:
+
+  | Caso | CPU | GPU | Esfera |
+  |---|---|---|---|
+  | Reposo | 3,31 % y 3,02 % | 16,1 % y 16,6 % | 70 fps |
+  | Esquina con carpetas | 3,39 % y 3,10 % | 15,1 % y 14,8 % | 70 fps |
+
+  La esquina cuesta lo mismo que el reposo (dentro del ruido) y no baja la fluidez: 70 fps, el tope de esta pantalla. Los fps se cuentan como dibujos de la esfera por segundo, con un contador inyectado en `drawArrays`. La vista estaba quieta (sin chispas); mientras suben archivos habrá algo más. La GPU de esta tanda es más alta que la de la 2.5 (7,5 %), pero ahora sube también en reposo y ya se dijo que baila entre sesiones.

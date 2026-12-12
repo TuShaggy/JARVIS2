@@ -4,6 +4,7 @@ Uso: python pruebas/simulador.py
 Escribe algo en el chat: pasa por pensar, ficha, equipo, construir y listo con los mensajes de docs/CONTRATO.md,
 y espera a que pulses los botones de la ficha y del equipo, y a mitad de construir a que apruebes o rechaces lo pendiente.
 Escribe «agentes» para ir directo a construir, con los agentes y las aprobaciones.
+Escribe «carpetas» o «código» para ver esas vistas de contenido; a los pocos segundos vuelve a la esfera.
 Escribe «formato» para ver una respuesta con Markdown, código y texto malicioso que debe salir como texto."""
 from pathlib import Path
 import sys
@@ -66,6 +67,40 @@ def progreso(hechas):
             "coste": {"eur": round(REAL * parte, 2), "tokens": round(105000 * parte)}}
 
 
+HOSTIL = "<img src=x onerror=alert(1)>"  # un nombre que debe salir como texto
+BLOQUES = [("Buscar tus fotos", "Mira en Imágenes y se queda con las fotos.",
+            ["from pathlib import Path", "import shutil", "", "def buscar_fotos(carpeta):",
+             '    return [f for f in carpeta.rglob("*") if f.suffix.lower() == ".jpg"]']),
+           (HOSTIL, "Lee la fecha que la cámara guarda dentro de cada foto.",
+            ["", "def fecha_de(foto):", "    texto = datos.get(36867) or datos.get(306)",
+             "    return texto[:4], texto[5:7]   # año, mes"]),
+           ("Copiar a su carpeta", "Deja una copia en su año y mes. El original no se toca.",
+            ["", "def ordenar():", "    for foto in buscar_fotos(ORIGEN):", "        año, mes = fecha_de(foto)",
+             "        shutil.copy2(foto, DESTINO / año / mes / foto.name)"])]
+MESES = ["2023/05", "2023/08", "2024/02", "2024/06", f"2024/{HOSTIL.replace('/', '')}"]
+
+
+def vista(nombre, titulo="", por_que="", **datos):
+    return {"tipo": "vista", "nombre": nombre, "titulo": titulo, "por_que": por_que, "datos": datos}
+
+
+def carpetas(copiados):
+    """`copiados` fotos de 40, repartidas por turnos entre los meses."""
+    cada = [copiados // len(MESES) + (i < copiados % len(MESES)) for i in range(len(MESES))]
+    return vista("carpetas", "Tus fotos, ordenándose", "el Revisor está copiando las fotos.",
+                 origen={"nombre": "Imágenes", "archivos": 40},
+                 carpetas=[{"ruta": f"ordenadas/{m}", "archivos": n} for m, n in zip(MESES, cada)],
+                 agente={"nombre": "Revisor", "en": f"ordenadas/{MESES[copiados % len(MESES)]}" if copiados else "origen"})
+
+
+def codigo(hechos, lineas):
+    """Los `hechos` primeros bloques escritos y del siguiente, `lineas` líneas."""
+    return vista("codigo", "ordenar.py", "el Programador está escribiendo el código.", bloques=[
+        {"nombre": nombre, "nota": nota, "estado": "hecho" if i < hechos else "en_curso" if i == hechos else "pendiente",
+         "lineas": todas if i < hechos else todas[:lineas] if i == hechos else []}
+        for i, (nombre, nota, todas) in enumerate(BLOQUES)])
+
+
 MUESTRA = """Esto es **negrita**, esto *cursiva* y esto `código en línea`.
 
 - Primer punto
@@ -111,6 +146,16 @@ class Encargo:
             time.sleep(0.9)
             self._emitir(mensaje)
 
+    def _vista(self, pasos):
+        """Reproduce una vista paso a paso y vuelve a la esfera; los botones que se esperaban siguen igual."""
+        self._emitir(estado("TRABAJANDO", "Trabajando"))
+        for mensaje in pasos:
+            self._emitir(mensaje)
+            time.sleep(1.8)
+        time.sleep(6)
+        self._emitir(vista("ninguna"))
+        self._parar(self._espera, "")
+
     def _parar(self, en, frase):
         self._espera = en
         self._emitir(self.gasto())
@@ -146,6 +191,12 @@ class Encargo:
     def _mensaje(self, texto):
         if texto.strip().lower() == "formato":
             self._emitir({"tipo": "respuesta_chat", "texto": MUESTRA})
+            return
+        if texto.strip().lower() == "carpetas":
+            self._vista(map(carpetas, (0, 4, 11, 18, 27, 34, 40)))
+            return
+        if texto.strip().lower() in ("código", "codigo"):
+            self._vista(codigo(h, n) for h, n in ((0, 3), (0, 5), (1, 2), (1, 4), (2, 3), (2, 5), (3, 0)))
             return
         if self._espera == "aprobaciones":
             self._emitir({"tipo": "respuesta_chat", "texto": "Antes aprueba o rechaza lo pendiente, a la derecha."})

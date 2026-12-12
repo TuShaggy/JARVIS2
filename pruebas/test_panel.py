@@ -75,11 +75,11 @@ CASO = """<pre id="r"></pre><div id="control"></div><script>
 </script>"""
 
 
-def abrir_hud(tmp_path):
+def abrir_hud(tmp_path, caso=CASO):
     hud = main.HUD.read_text(encoding="utf-8")
     hud = re.sub(r'<script src="(lib/[^"]+|cerebro3d\.js)"></script>\n', "", hud)  # sin 3D: aquí solo cuenta el panel
     hud = hud.replace("<head>", "<head>" + FALSO % {"hud": main.HUD.parent.as_uri()}, 1)
-    hud = hud.replace("</body>", CASO % {"hostil": json.dumps(HOSTIL).replace("<", "\\u003c"), "malo": MALO} + "</body>", 1)
+    hud = hud.replace("</body>", caso % {"hostil": json.dumps(HOSTIL).replace("<", "\\u003c"), "malo": MALO} + "</body>", 1)
     pagina = tmp_path / "panel.html"
     pagina.write_text(hud, encoding="utf-8")
     dom = subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", "--no-first-run", "--allow-file-access-from-files",

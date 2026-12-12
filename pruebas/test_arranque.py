@@ -27,7 +27,7 @@ def test_hud_sin_internet_y_con_sus_fuentes():
 def test_todo_script_del_hud_es_local():
     texto = main.HUD.read_text(encoding="utf-8")
     scripts = re.findall(r'<script src="([^"]+)"', texto)
-    assert scripts[:2] == ["markdown.js", "lib/three.min.js"] and scripts[-1] == "cerebro3d.js"  # Three antes que el cerebro
+    assert scripts[:3] == ["markdown.js", "vistas.js", "lib/three.min.js"] and scripts[-1] == "cerebro3d.js"  # Three antes que el cerebro
     for ruta in scripts:
         assert not re.match(r"[a-z]+:|//", ruta), ruta
         assert (main.HUD.parent / ruta).is_file(), ruta
@@ -39,7 +39,7 @@ def test_cerebro_se_importa():
 
 def test_hud_pinta_estado_y_respuesta():
     hud = main.HUD.read_text(encoding="utf-8")
-    for tipo in ("estado", "respuesta_chat", "aviso", "gasto", "escena", "pensamiento", "registro", "progreso", "aprobaciones"):
+    for tipo in ("estado", "respuesta_chat", "aviso", "gasto", "escena", "pensamiento", "registro", "progreso", "aprobaciones", "vista"):
         assert f'msg.tipo === "{tipo}"' in hud
     assert 'id="frase"' in hud
     # la esfera: data-modo (reposo, pensando, trabajando, hablando) y data-chispa los lee cerebro3d.js
@@ -123,6 +123,11 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
         api.enviar(mensaje)
         return [m["nombre"] for m in recibidos[antes:] if m["tipo"] == "escena"]
 
+    for palabra, nombre in (("carpetas", "carpetas"), ("código", "codigo")):  # vistas de contenido, sin tocar el encargo
+        antes = len(recibidos)
+        assert enviar(tipo="mensaje", texto=palabra) == []
+        vistas = [m["nombre"] for m in recibidos[antes:] if m["tipo"] == "vista"]
+        assert vistas[0] == nombre and vistas[-1] == "ninguna" and nombre in vistas[:-1]
     antes = len(recibidos)
     assert enviar(tipo="mensaje", texto="una lista") == ["pensar", "ficha"]
     assert not any(m.get("etiqueta") == "TRABAJANDO" for m in recibidos[antes:])
@@ -152,7 +157,7 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
         enviar(tipo="aprobar", id=id, si=True)
     assert [m["nombre"] for m in recibidos if m["tipo"] == "escena"][-1] == "listo"
     assert {m["tipo"] for m in recibidos} == {"estado", "escena", "pensamiento", "registro", "respuesta_chat", "gasto",
-                                              "progreso", "aprobaciones"}
+                                              "progreso", "aprobaciones", "vista"}
     assert api.comprobar_conexion() == "listo"
 
 

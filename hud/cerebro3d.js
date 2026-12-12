@@ -1,5 +1,5 @@
 /* Cerebro 3D con Three.js r128 local (hud/lib). Portado de docs/diseno/demo-v2.html.
-   Habla con el HUD solo por atributos de #cerebro (data-modo, data-chispa, data-tarjeta) y por los <li> de #agentes, sin API entre los dos.
+   Habla con el HUD solo por atributos de #cerebro (data-modo, data-chispa, data-tarjeta, data-contenido) y por los <li> de #agentes, sin API entre los dos.
    Si no hay THREE, WebGL falla o se pierde el contexto, no se pone data-3d y se ve el SVG plano de index.html. */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -12,7 +12,7 @@
   catch (e) { console.warn("Cerebro 3D: sin WebGL, se queda el SVG", e); return; }
 
   // --- números a afinar (cada uno se baja solo si el gasto lo pide: ver DECISIONES.md) ---
-  const N = 10000, CORTEZA = 6120, D = 2600, FPS_MAX = 75, DESPLAZA = -0.75;
+  const N = 10000, CORTEZA = 6120, N_ESQUINA = 4000, D = 2600, FPS_MAX = 75, DESPLAZA = -0.75;
   let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
   const R = Math.random;
   renderer.setClearColor(0x02050a, 1);
@@ -22,13 +22,13 @@
   const world = new THREE.Group(); scene.add(world);
   const brain = new THREE.Group(); world.add(brain);
   world.position.y = 0.28;
-  let size = 1;
+  let size = 1, px = 1;
   const U = { uTime: { value: 0 }, uPhase: { value: 0 }, uTalk: { value: 0 }, uScale: { value: 1 }, uPx: { value: 1 }, uSpark: { value: 0 }, uDensity: { value: 0.15 }, uGlow: { value: 1 }, uCam: { value: 5.3 } };
 
   // Partículas: corteza y nube interior
   const pos = new Float32Array(N * 3), rnda = new Float32Array(N), shell = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const isShell = i < CORTEZA;
+    const isShell = (i * CORTEZA) % N < CORTEZA;  // repartidas: dibujar solo las primeras sigue dando la esfera entera
     const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u);
     const r = isShell ? 1 + (rnd() - 0.5) * 0.09 : 0.92 * Math.pow(rnd(), 0.4);  // interior repartido, sin apiñarse en el centro
     pos[i * 3] = s * Math.cos(th) * r; pos[i * 3 + 1] = u * r; pos[i * 3 + 2] = s * Math.sin(th) * r;
@@ -97,7 +97,7 @@
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
     camera.aspect = w / h; camera.position.z = w < 760 ? 7 : 5.3; U.uCam.value = camera.position.z; camera.updateProjectionMatrix();
-    U.uPx.value = dpr * Math.min(1.25, Math.max(0.7, h / 900));
+    px = dpr * Math.min(1.25, Math.max(0.7, h / 900));
     if (reducir.matches) quieto();
   };
 
@@ -167,14 +167,22 @@
     const wave = target === STATES.hablando ? (0.55 + 0.45 * Math.sin(t * 7.1) * Math.sin(t * 2.3 + 1)) : 0;
     U.uTalk.value = cur.talk * Math.abs(wave);
     U.uScale.value = cur.scale * size * (1 + 0.012 * Math.sin(t * Math.PI / 2));
-    bloom.strength = cur.bloom;
+    bloom.strength = cur.bloom * Math.min(1, 0.5 + size * 0.625);  // menos brillo solo con la esfera en la esquina
     brain.rotation.y += dt * cur.speed * 0.55;
     mouse.x += (mouse.tx - mouse.x) * k; mouse.y += (mouse.ty - mouse.y) * k;
     world.rotation.x = 0.18 + mouse.y * 0.35; world.rotation.y = mouse.x * 0.5;
     const b = cur.core * (1 + 0.08 * Math.sin(t * Math.PI / 2)); core.scale.set(b * size, b * size, 1);
     if (!snap) { const sp = 0.55 + cur.speed * 1.6; for (let i = 0; i < D; i++) { const z = dp[i * 3 + 2] + dt * dsp[i] * sp; if (z > 4.6) starAt(i, -22); else dp[i * 3 + 2] = z; } dg.attributes.position.needsUpdate = true; }
     const kk = snap ? 1 : 1 - Math.exp(-dt / 0.6), hay = caja.hasAttribute("data-tarjeta");
-    world.position.x += ((hay ? DESPLAZA : 0) - world.position.x) * kk; size += ((hay ? 0.8 : 1) - size) * kk;
+    let tx = hay ? DESPLAZA : 0, ty = 0.28, sz = hay ? 0.8 : 1;
+    const esquina = caja.hasAttribute("data-contenido");
+    if (esquina) {  // arriba a la izquierda, pequeña, mientras el escenario ocupa el resto
+      const hh = Math.tan(camera.fov * Math.PI / 360) * camera.position.z;
+      tx = (-1 + 2 * Math.min(200, innerWidth * 0.14) / innerWidth) * hh * camera.aspect; ty = (1 - 2 * 250 / innerHeight) * hh; sz = 0.36;
+    }
+    pg.setDrawRange(0, esquina ? N_ESQUINA : N); U.uPx.value = px * (esquina ? 0.7 : 1);
+    world.position.x += (tx - world.position.x) * kk; world.position.y += (ty - world.position.y) * kk; size += (sz - size) * kk;
+    halo.position.z = -1.2 * Math.max(0, Math.min(1, (size - 0.36) / 0.44));  // en la esquina, detrás se vería descentrado
     halo.scale.setScalar(5.2 * size); halo.material.opacity = 0.11 + 0.04 * Math.sin(t * Math.PI / 2) + cur.bloom * 0.05;
     pasoAgentes(dt, t, snap);
     return target === STATES.reposo && !pulso && Math.abs(cur.speed - STATES.reposo.speed) < 0.02;
@@ -184,7 +192,7 @@
     if (medio) { v.set(world.position.x, 0, 0).project(camera); medio.style.transform = `translateX(${(v.x * innerWidth / 2).toFixed(1)}px)`; }
     for (const a of agentes.values()) {  // la etiqueta, debajo de su bolita
       a.g.getWorldPosition(v); v.project(camera);
-      a.li.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight + 34).toFixed(1)}px) translate(-50%, 0)`;
+      a.li.style.transform = `translate(${Math.max(80, (v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight + 34).toFixed(1)}px) translate(-50%, 0)`;
       a.li.style.opacity = Math.max(0, a.p * 1.4 - 0.4).toFixed(2);
     }
   };

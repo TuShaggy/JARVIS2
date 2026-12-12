@@ -27,7 +27,7 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 - [x] 2.4b Arreglos de la prueba real de la 2.4: seleccionar y copiar texto, Markdown seguro en las respuestas (código plegado con Ver y Copiar) y sin bandas de color alrededor del halo.
 - [x] 2.5 Panel derecho dinámico y agentes que brotan de la esfera (ficha, construyendo, aprobaciones, listo), movidos por mensajes del contrato. Incluye el coste si fuera por API.
 - [x] 2.5b Esfera sin filamentos hacia el centro y con el interior relleno de puntos que derivan.
-- [ ] 2.6 Modo contenido: la esfera a la esquina y escenario con las vistas de carpetas y código. El cerebro elige la vista con un mensaje `vista` del contrato. (El correo se conecta en 5.1, con este mismo diseño.)
+- [x] 2.6 Modo contenido: la esfera a la esquina y escenario con las vistas de carpetas y código. El cerebro elige la vista con un mensaje `vista` del contrato. (El correo se conecta en 5.1, con este mismo diseño.)
 - [ ] 2.7 Simulador completo: reproduce un encargo de principio a fin sin gastar IA, pasando por todas las escenas y vistas.
 
 ## Fase 3 — Trabajar en proyectos

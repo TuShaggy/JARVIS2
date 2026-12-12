@@ -142,6 +142,28 @@ def test_un_titulo_con_html_en_la_ficha_sale_como_texto(tmp_path):
     assert "x" not in r["bs"] and "<b>x</b>" in r["leyenda"].replace(" ", " ")
 
 
+EQUIPO = """<pre id="r"></pre><script>
+  const r = {};
+  try {
+    const hostil = '<img src=x onerror="window.pwned=1"><b>x</b>';
+    recibir({ tipo: "escena", nombre: "equipo", datos: { texto: hostil, pregunta: true, agentes: [{ nombre: hostil, para: hostil }] } });
+    r.textos = [...document.querySelectorAll("#panel .texto, #panel .equipo li > *")].map((n) => [n.textContent === hostil, n.children.length]);
+    r.botones = [...document.querySelectorAll("#panel button")].map((b) => b.textContent);
+    recibir({ tipo: "escena", nombre: "equipo", datos: { texto: "hecho", agentes: [], pregunta: false } });
+    r.despues = document.querySelectorAll("#panel button").length;
+  } catch (e) { r.error = e.stack; }
+  document.getElementById("r").textContent = JSON.stringify(r);
+</script>"""
+
+
+@pytest.mark.skipif(not EDGE, reason="sin Microsoft Edge")
+def test_el_equipo_sale_como_texto_y_solo_pregunta_con_botones(tmp_path):
+    r = abrir_hud(tmp_path, EQUIPO)
+    assert "error" not in r, r
+    assert r["textos"] == [[True, 0]] * 3  # texto, nombre y para: sin etiquetas dentro
+    assert r["botones"] == ["Crear agentes", "Ahora no"] and r["despues"] == 0
+
+
 @pytest.mark.skipif(not EDGE, reason="sin Microsoft Edge")
 def test_el_tope_de_fps_es_el_divisor_exacto_de_la_pantalla(tmp_path):
     js = (main.HUD.parent / "cerebro3d.js").read_text(encoding="utf-8")

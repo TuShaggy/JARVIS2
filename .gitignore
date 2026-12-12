@@ -10,6 +10,9 @@ data/
 *.db
 *.sqlite
 
+# Agentes que crea JARVIS: pueden llevar temas personales
+agentes/creados/
+
 # Python
 __pycache__/
 *.pyc

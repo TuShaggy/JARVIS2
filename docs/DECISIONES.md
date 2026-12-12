@@ -211,3 +211,11 @@
 - **Un proyecto cada vez, el más antiguo.** El HUD enseña su nombre y espera 1 s antes de poner el siguiente, para que un doble clic no decida un permiso de otro proyecto.
 - **Aprobar aún no ejecuta nada:** llega con la 3.3 y la 3.4.
 - **La última ficha sin aprobar se guarda en `ficha.json`** y se vuelve a enseñar al abrir: al usarlo, cerrar antes de aprobar la perdía junto con sus permisos, y Claude seguía creyéndola en pantalla. Sustituye a la anterior si llega otra.
+
+## 2026-12-12 — Tarea 3.3: fábrica de agentes
+
+- **El sí a crear agentes va en la pantalla de equipo,** no en la bandeja (decisión del usuario): ya estaba en el contrato y en el HUD, y se ven juntos nombre y función antes de decidir. Lo demás (gastar, enviar, publicar, borrar) sigue en la bandeja.
+- **Los agentes creados van a `agentes/creados/`, fuera de git:** los escribe la IA a partir de lo que pide el usuario y no deben acabar en GitHub.
+- **Quedan en `estado: borrador` y nada los lee** (solo su nombre, para no proponerlos otra vez). Antes de ponerlos a trabajar (3.4) el usuario verá y aprobará sus instrucciones.
+- **Lo decidido va al final de las instrucciones de Claude** (las 10 últimas líneas de aprobado, rechazado y agentes, y los nombres que ya existen): sin llamadas extra y con pocos tokens.
+- **La propuesta sale de la misma llamada que la ficha** (`agentes` dentro de `<ficha>`). El nombre se limpia, no se pisa ningún archivo, y el modelo solo puede ser haiku, sonnet u opus.

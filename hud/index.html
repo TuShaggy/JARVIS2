@@ -653,7 +653,7 @@
         lista.append(li);
       }
       return [bloque(46, [encabezado("EQUIPO")]), d.texto && bloque(22, [el("p", "texto", d.texto)]), lista.children.length && bloque(16, [lista]),
-        d.pregunta && acciones(["crear", "Crear y empezar"], ["no", "Ahora no"])];
+        d.pregunta && acciones(["crear", "Crear agentes"], ["no", "Ahora no"])];
     },
     construir: () => {
       const total = el("div", "total"), barra = el("div", "pbar"), gastado = el("p", "running"), tareas = el("ol", "steps");

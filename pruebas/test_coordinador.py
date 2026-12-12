@@ -46,7 +46,7 @@ def montar(tmp_path, **opciones):
     conexion = Conexion(**opciones)
     historial = coordinador.Historial(tmp_path / "historial.jsonl")
     emitidos = []
-    jarvis = Jarvis(lambda: conexion, historial, emitidos.append)
+    jarvis = Jarvis(lambda: conexion, historial, emitidos.append, carpeta_agentes=tmp_path / "creados")
     jarvis.emitidos = emitidos
     return jarvis, conexion, historial
 
@@ -111,7 +111,7 @@ def test_si_algo_explota_vuelve_a_en_espera(tmp_path):
 def test_mensaje_raro_no_llama_a_claude(tmp_path):
     jarvis, conexion, historial = montar(tmp_path)
     for raro in (None, "hola", {"tipo": "aprobar"}, {"tipo": "mensaje", "texto": "  "}, {"tipo": "mensaje", "texto": 3},
-                  {"tipo": "respuesta", "a": "equipo", "opcion": "crear"}, {"tipo": "respuesta", "a": "ficha", "opcion": "x"}):
+                  {"tipo": "respuesta", "a": "equipo", "opcion": "x"}, {"tipo": "respuesta", "a": "ficha", "opcion": "x"}):
         [aviso] = jarvis.atender(raro)
         assert aviso["tipo"] == "aviso"
     assert not conexion.vistos and not historial.ruta.exists()

@@ -34,8 +34,8 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 
 - [x] 3.1 Ficha antes de empezar, con coste estimado si fuera por API (precios en un archivo de configuración).
 - [x] 3.2 Bandeja de aprobaciones por proyecto.
-- [ ] 3.3 Fábrica de agentes: propone y crea agentes en `agentes/`. Primero: que Claude reciba lo que el usuario aprobó o rechazó (hoy no lo sabe y puede volver a pedirlo).
-- [ ] 3.4 Progreso y aviso al terminar, con el coste real si fuera por API frente al previsto.
+- [x] 3.3 Fábrica de agentes: propone y crea agentes en `agentes/`. Primero: que Claude reciba lo que el usuario aprobó o rechazó (hoy no lo sabe y puede volver a pedirlo). Cambia el texto del contrato, sin mensajes nuevos.
+- [ ] 3.4 Progreso y aviso al terminar, con el coste real si fuera por API frente al previsto. Antes de poner a trabajar a un agente creado, el usuario ve y aprueba sus instrucciones.
 
 ## Fase 4 — Voz y memoria
 

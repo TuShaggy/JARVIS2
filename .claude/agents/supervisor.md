@@ -19,6 +19,6 @@ No abras archivos de claves ni de configuración con secretos.
 8. ¿Commits razonables, sin push, y ningún commit con cambios visibles antes del visto bueno del usuario?
 9. Si es el informe final: ¿pruebas en verde, casilla marcada en `docs/PLAN.md`, `docs/DECISIONES.md` al día y lista de pruebas para el usuario?
 10. ¿Usa una sola IA a la vez (nunca Claude junto con otra)?
-11. ¿Mete en la base temas concretos o datos personales? La base es genérica.
+11. ¿Mete datos personales del usuario o temas concretos en el código o las pruebas? (Las demos de diseño pueden tener ejemplos)
 
 Respuesta: «OK» si todo cumple, o una lista corta de fallos concretos (un punto por fallo, con qué falta). Nada más.

@@ -1,0 +1,17 @@
+{
+  "fuente": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "consultado": "2026-12-12",
+  "eur_por_usd": 0.92,
+  "usd_por_millon_de_tokens": {
+    "opus": {"entrada": 4, "salida": 20},
+    "sonnet": {"entrada": 2, "salida": 10},
+    "haiku": {"entrada": 0.10, "salida": 0.50}
+  },
+  "para": {"opus": "planifica", "sonnet": "construye"},
+  "tamanos": {
+    "pequeno": {"opus": {"entrada": 5000, "salida": 2000}, "sonnet": {"entrada": 30000, "salida": 10000}},
+    "medio": {"opus": {"entrada": 15000, "salida": 6000}, "sonnet": {"entrada": 150000, "salida": 50000}},
+    "grande": {"opus": {"entrada": 40000, "salida": 15000}, "sonnet": {"entrada": 600000, "salida": 200000}}
+  },
+  "nota": "Precios sin caché, en dólares. eur_por_usd y los tokens de cada tamaño son aproximaciones provisionales hasta ver el uso real."
+}

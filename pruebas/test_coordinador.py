@@ -2,8 +2,10 @@
 from datetime import datetime, timedelta
 import json
 
+import pytest
+
 import main
-from cerebro import claude, claves, coordinador
+from cerebro import claude, claves, coordinador, precios
 
 FALSA = "sk-ant-" + "x" * 30  # clave inventada con forma de clave
 
@@ -108,7 +110,8 @@ def test_si_algo_explota_vuelve_a_en_espera(tmp_path):
 
 def test_mensaje_raro_no_llama_a_claude(tmp_path):
     jarvis, conexion, historial = montar(tmp_path)
-    for raro in (None, "hola", {"tipo": "aprobar"}, {"tipo": "mensaje", "texto": "  "}, {"tipo": "mensaje", "texto": 3}):
+    for raro in (None, "hola", {"tipo": "aprobar"}, {"tipo": "mensaje", "texto": "  "}, {"tipo": "mensaje", "texto": 3},
+                  {"tipo": "respuesta", "a": "equipo", "opcion": "crear"}, {"tipo": "respuesta", "a": "ficha", "opcion": "x"}):
         [aviso] = jarvis.atender(raro)
         assert aviso["tipo"] == "aviso"
     assert not conexion.vistos and not historial.ruta.exists()
@@ -120,6 +123,62 @@ def test_una_linea_rota_se_salta(tmp_path):
     with historial.ruta.open("a", encoding="utf-8") as archivo:
         archivo.write('{"rol": "jarv')
     assert [h["texto"] for h in historial.ultimos(10)] == ["uno"]
+
+
+def ficha_de(**campos):
+    return "<ficha>" + json.dumps({"entendido": "Ordenar tus fotos", "tamano": "medio", **campos}) + "</ficha>"
+
+
+def test_un_encargo_sale_como_ficha_con_el_coste_calculado(tmp_path):
+    jarvis, _, historial = montar(tmp_path, texto=ficha_de(supuesto="Por fecha", ideas=" ", precio="9999"))
+    pensando, escena, registro, cuenta, espera = jarvis.atender({"tipo": "mensaje", "texto": "ordena mis fotos"})
+    assert (pensando, cuenta, espera) == (coordinador.PENSANDO, gasto(1, 7), coordinador.EN_ESPERA)  # una llamada, un mensaje
+    assert escena["nombre"] == "ficha" and registro["texto"] == "Ficha preparada"
+    assert escena["datos"] == {"entendido": "Ordenar tus fotos", "supuesto": "Por fecha", "coste": precios.estimar("medio")}
+    assert lineas(historial)[-1]["rol"] == "jarvis"  # cuenta para el tope como cualquier respuesta
+
+
+def test_el_texto_de_la_ficha_llega_tal_cual_sin_html(tmp_path):
+    jarvis, _, _ = montar(tmp_path, texto=ficha_de(entendido="<b>x</b>", supuesto="<img src=x onerror=1>"))
+    escena = jarvis.atender({"tipo": "mensaje", "texto": "haz algo"})[1]
+    assert escena["datos"]["entendido"] == "<b>x</b>" and escena["datos"]["supuesto"] == "<img src=x onerror=1>"
+
+
+@pytest.mark.parametrize("texto", ["Hola", "<ficha>{roto</ficha>", "<ficha>[1]</ficha>", "<ficha>{}</ficha>",
+                                   '<ficha>{"entendido": 3}</ficha>'])
+def test_sin_ficha_valida_es_charla(tmp_path, texto):
+    jarvis, _, _ = montar(tmp_path, texto=texto)
+    assert jarvis.atender({"tipo": "mensaje", "texto": "hola"})[1] == {"tipo": "respuesta_chat", "texto": texto}
+
+
+@pytest.mark.parametrize("tamano", ["enorme", None, ["medio"], 5])
+def test_sin_tamano_valido_no_hay_coste_inventado(tmp_path, tamano):
+    jarvis, _, _ = montar(tmp_path, texto=ficha_de(tamano=tamano))
+    assert jarvis.atender({"tipo": "mensaje", "texto": "haz algo"})[1]["datos"] == {"entendido": "Ordenar tus fotos"}
+
+
+def test_una_clave_en_la_ficha_sale_tapada(tmp_path):
+    jarvis, _, historial = montar(tmp_path, texto=ficha_de(supuesto=f"usa {FALSA}"))
+    salida = jarvis.atender({"tipo": "mensaje", "texto": "haz algo"})
+    assert FALSA not in json.dumps(salida) and FALSA not in historial.ruta.read_text(encoding="utf-8")
+
+
+def test_aprobar_la_ficha_solo_se_anota_y_avisa(tmp_path):
+    jarvis, conexion, historial = montar(tmp_path)
+    registro, aviso = jarvis.atender({"tipo": "respuesta", "a": "ficha", "opcion": "vale"})
+    assert registro["texto"] == "Ficha aprobada"
+    assert aviso == {"tipo": "aviso", "nivel": "info", "texto": "Ficha aprobada; aún no sé construirla"}
+    assert not conexion.vistos and lineas(historial)[-1]["rol"] == "herramienta"
+
+
+def test_cambiar_la_ficha_espera_al_mensaje_y_la_reescribe(tmp_path):
+    jarvis, conexion, historial = montar(tmp_path, texto=ficha_de())
+    jarvis.atender({"tipo": "mensaje", "texto": "ordena mis fotos"})
+    assert jarvis.atender({"tipo": "respuesta", "a": "ficha", "opcion": "cambiar"}) == []
+    assert len(conexion.vistos) == 1
+    jarvis.atender({"tipo": "mensaje", "texto": "mejor por lugar"})
+    mensajes = conexion.vistos[1][1]  # Claude ve su ficha y el cambio
+    assert [m["role"] for m in mensajes] == ["user", "assistant", "user"] and "<ficha>" in mensajes[1]["content"]
 
 
 def test_instrucciones_sin_cabecera():

@@ -32,7 +32,7 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 
 ## Fase 3 — Trabajar en proyectos
 
-- [ ] 3.1 Ficha antes de empezar, con coste estimado si fuera por API (precios en un archivo de configuración).
+- [x] 3.1 Ficha antes de empezar, con coste estimado si fuera por API (precios en un archivo de configuración).
 - [ ] 3.2 Bandeja de aprobaciones por proyecto.
 - [ ] 3.3 Fábrica de agentes: propone y crea agentes en `agentes/`.
 - [ ] 3.4 Progreso y aviso al terminar, con el coste real si fuera por API frente al previsto.
@@ -54,6 +54,7 @@ Cada conexión llega como agente o función, con su cambio en el HUD y su clave 
 
 ## Ideas para más adelante
 
+- Lista de encargos hechos con su coste real, para afinar la estimación de la ficha (tokens por tamaño y `eur_por_usd` de `cerebro/precios.json`).
 - Perfiles de usuario: inicio de sesión en JARVIS y, en cada perfil, sus conexiones y claves cifradas (pensado para comercializarlo; cada usuario con su propia clave de API).
 - En Configuración, para Proton, poner "contraseña de Bridge" en vez de "clave".
 - Mostrar páginas web en el HUD con animación.

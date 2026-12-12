@@ -716,7 +716,7 @@
     panel.replaceChildren(...bloques, ...(apr ? [apr] : []));
     mostrarPanel();
     if (nombre === "pensar" || nombre === "reposo") $("pensamientos").replaceChildren();
-    if (nombre === "reposo") $("registro").replaceChildren();
+    if (nombre === "reposo" || nombre === "ficha") $("registro").replaceChildren();  // una ficha nueva no hereda el «aprobada» de la anterior
     if (nombre === "reposo" || nombre === "listo") agentes([]);  // al terminar vuelven a la esfera
     decorar(panel);
   }

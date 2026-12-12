@@ -53,6 +53,8 @@ Si una carpeta llega con más `archivos` que antes, el HUD los hace viajar desde
 
 Objeto opcional: `{"eur":0.46,"tokens":120000,"partes":[{"modelo":"opus","para":"planifica","eur":0.21}]}`. `eur` y `tokens` son números; `partes` es opcional. `eur` es lo que costaría por API, también si se usa la suscripción (el HUD añade «Con tu suscripción: incluido»). `previsto_eur` de `listo` es el `eur` que se estimó en la ficha. Sin `coste` el HUD no pinta el bloque. Los mensajes de hoy («N de M») salen siempre de `gasto`, nunca de aquí.
 
+La `ficha` real la manda el Coordinador (3.1) cuando el usuario pide un encargo. Su `coste` lo calcula el cerebro con `cerebro/precios.json`; si no hay tamaño válido, la ficha sale sin `coste`. Cada `ficha` nueva vacía el registro del panel. «Aprobar ficha» (`respuesta` `ficha`/`vale`) solo se anota y avisa; `cambiar` espera el siguiente `mensaje`.
+
 Con `agente` en las tareas de `progreso`, el HUD saca de la esfera una bolita por agente: su tarea es la que está `en_curso` y su avance, (hechas + ½ en curso) / total. Vuelve a la esfera cuando todas sus tareas están `hecho` o llega `listo`.
 
 Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje), `TRABAJANDO` (mientras construye) y `EN ESPERA` (al terminar, también si falla). El HUD mueve la esfera según la etiqueta: `PENSANDO` y `TRABAJANDO` tienen su movimiento y cualquier otra la deja en reposo; mientras llega una `respuesta_chat` la esfera «habla» un momento por su cuenta.

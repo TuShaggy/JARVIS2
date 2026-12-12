@@ -196,3 +196,9 @@
 - **`aviso` `hecho` al terminar y «fallo» para ver el error.** «fallo» solo salta si el mensaje es exactamente esa palabra; «arregla el fallo de…» es un encargo normal (lo comprueba una prueba).
 
 - **El panel no se inclina con el ratón sobre sus botones** (2.7): al inclinarse mientras el cursor estaba encima, el botón se escapaba del ratón y el hover parpadeaba. Sobre un botón queda quieto; en el resto del panel sigue la inclinación.
+
+- **Ficha real, una sola llamada** (3.1): el Coordinador contesta en la misma llamada con texto (charla) o con un bloque `<ficha>{json}</ficha>`. Una llamada aparte para clasificar costaría el doble. Si el JSON no vale, se muestra como charla. Contrato sin mensajes nuevos.
+- **El coste de la ficha lo calcula el código, no la IA** (3.1): la IA solo elige `pequeno`, `medio` o `grande`; `cerebro/precios.json` guarda los precios (Anthropic, platform.claude.com/docs/en/about-claude/pricing, 12-12-2026, sin caché), los tokens de cada tamaño y `eur_por_usd`. `eur_por_usd` (0,92) y los tokens por tamaño son aproximados, a ojo, hasta ver el uso real (el usuario lo aceptó así).
+- **«Aprobar ficha» aún no construye** (3.1): se anota («herramienta» en el historial, que no va a Claude), se registra y avisa «Ficha aprobada; aún no sé construirla». El equipo llega en la 3.3.
+- **Texto de la ficha sin tocar, pintado con `textContent`** (3.1): el cerebro no filtra HTML y el HUD nunca lo interpreta. Lo prueba `test_panel.py` con `<b>x</b>`.
+- **Una ficha nueva vacía el registro del panel** (3.1): si no, el «Ficha aprobada» de la anterior quedaba debajo de la nueva y parecía aprobada. El `registro` «Ficha preparada» llega después de la escena, así que sobrevive. Cambio solo del HUD.

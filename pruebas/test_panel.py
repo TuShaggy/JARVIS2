@@ -109,6 +109,34 @@ def test_panel_pinta_lo_que_llega_y_aprobar_todo_pide_confirmar(tmp_path):
     assert r["esc"] == "Aprobar todo" and r["plazo"] == "Aprobar todo" and r["trasPlazo"] == 0
 
 
+FICHA_B = """<pre id="r"></pre><script>
+  const r = {};
+  try {
+    recibir({ tipo: "escena", nombre: "ficha", datos: { entendido: "<b>x</b>", supuesto: "<b>x</b>", ideas: "<b>x</b>",
+      no_hare: "<b>x</b>", coste: { eur: 1, partes: [{ modelo: "<b>x</b>", para: "<b>x</b>", eur: 1 }] } } });
+    r.dd = [...document.querySelectorAll("#panel dd")].map((n) => [n.textContent, n.children.length]);
+    r.bs = [...document.querySelectorAll("#panel b")].map((n) => n.textContent);  // solo la cifra del coste
+    r.leyenda = document.querySelector("#panel .legend").textContent;
+    recibir({ tipo: "registro", hora: "10:00", texto: "Ficha aprobada" });
+    r.antes = $("registro").children.length;
+    recibir({ tipo: "escena", nombre: "ficha", datos: { entendido: "otra" } });
+    r.despues = $("registro").children.length;
+    recibir({ tipo: "registro", hora: "10:01", texto: "Ficha preparada" });
+    r.nuevo = $("registro").textContent;
+  } catch (e) { r.error = e.stack; }
+  document.getElementById("r").textContent = JSON.stringify(r);
+</script>"""
+
+
+@pytest.mark.skipif(not EDGE, reason="sin Microsoft Edge")
+def test_un_titulo_con_html_en_la_ficha_sale_como_texto(tmp_path):
+    r = abrir_hud(tmp_path, FICHA_B)
+    assert "error" not in r, r
+    assert r["dd"] == [["<b>x</b>", 0]] * 4  # texto, no un <b> dentro
+    assert (r["antes"], r["despues"], r["nuevo"]) == (1, 0, "10:01  Ficha preparada")  # la ficha nueva limpia el registro
+    assert "x" not in r["bs"] and "<b>x</b>" in r["leyenda"].replace(" ", " ")
+
+
 @pytest.mark.skipif(not EDGE, reason="sin Microsoft Edge")
 def test_el_tope_de_fps_es_el_divisor_exacto_de_la_pantalla(tmp_path):
     js = (main.HUD.parent / "cerebro3d.js").read_text(encoding="utf-8")

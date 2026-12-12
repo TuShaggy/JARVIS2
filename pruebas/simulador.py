@@ -5,7 +5,10 @@ Escribe algo en el chat: pasa por pensar, ficha, equipo, construir y listo con l
 y espera a que pulses los botones de la ficha y del equipo, y a mitad de construir a que apruebes o rechaces lo pendiente.
 Escribe «agentes» para ir directo a construir, con los agentes y las aprobaciones.
 Escribe «carpetas» o «código» para ver esas vistas de contenido; a los pocos segundos vuelve a la esfera.
-Escribe «formato» para ver una respuesta con Markdown, código y texto malicioso que debe salir como texto."""
+Escribe «formato» para ver una respuesta con Markdown, código y texto malicioso que debe salir como texto.
+Escribe solo «fallo» para ver un aviso de error y la esfera en espera.
+El encargo entero pasa por todas las escenas y vistas: el código se escribe al crear el equipo y las carpetas se ordenan
+al aprobar lo último."""
 from pathlib import Path
 import sys
 import tempfile
@@ -156,6 +159,12 @@ class Encargo:
         self._emitir(vista("ninguna"))
         self._parar(self._espera, "")
 
+    def _ver(self, pasos):
+        """Reproduce una vista dentro del encargo; la siguiente escena o aprobaciones la cierran."""
+        for mensaje in pasos:
+            self._emitir(mensaje)
+            time.sleep(1.8)
+
     def _parar(self, en, frase):
         self._espera = en
         self._emitir(self.gasto())
@@ -168,8 +177,9 @@ class Encargo:
     def _empezar(self):
         """Primera mitad de la construcción; luego espera a que apruebes o rechaces lo pendiente."""
         self._seguir(estado("TRABAJANDO", "Construyendo"), escena("construir"), registro("Equipo creado"), progreso(0),
-                     progreso(1), registro("Pantallas diseñadas"), progreso(2),
-                     {"tipo": "aprobaciones", "proyecto": self._peticion, "items": APROBACIONES})
+                     progreso(1), registro("Pantallas diseñadas"))
+        self._ver(codigo(h, n) for h, n in ((0, 3), (0, 5), (1, 2), (1, 4), (2, 3), (2, 5), (3, 0)))
+        self._seguir(progreso(2), {"tipo": "aprobaciones", "proyecto": self._peticion, "items": APROBACIONES})
         self._pendientes = {a["id"] for a in APROBACIONES}
         self._parar("aprobaciones", "Esperando tus aprobaciones")
 
@@ -180,15 +190,21 @@ class Encargo:
         if not self._pendientes:
             self._espera = None
             self._seguir(estado("TRABAJANDO", "Construyendo"), registro("Programa escrito"))
+            self._ver(map(carpetas, (0, 11, 27, 40)))
             self._acabar()
 
     def _acabar(self):
         self._seguir(progreso(3), registro("Pruebas superadas"), progreso(4),
                      escena("listo", titulo="Tu programa está listo", texto="Es de mentira: lo ha inventado el simulador.",
-                            coste={"eur": REAL, "tokens": 105000}, previsto_eur=COSTE["eur"]))
+                            coste={"eur": REAL, "tokens": 105000}, previsto_eur=COSTE["eur"]),
+                     {"tipo": "aviso", "nivel": "hecho", "texto": "Tu programa está listo"})
         self._parar("listo", "Terminado")
 
     def _mensaje(self, texto):
+        if texto.strip().lower() == "fallo":  # solo la palabra suelta: «arregla el fallo de…» es un encargo
+            self._emitir({"tipo": "aviso", "nivel": "fallo", "texto": "Algo ha fallado (de mentira, del simulador)."})
+            self._parar(self._espera, "Fallo")
+            return
         if texto.strip().lower() == "formato":
             self._emitir({"tipo": "respuesta_chat", "texto": MUESTRA})
             return

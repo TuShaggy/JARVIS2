@@ -136,7 +136,13 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
         vistas = [m["nombre"] for m in recibidos[antes:] if m["tipo"] == "vista"]
         assert vistas[0] == nombre and vistas[-1] == "ninguna" and nombre in vistas[:-1]
     antes = len(recibidos)
-    assert enviar(tipo="mensaje", texto="una lista") == ["pensar", "ficha"]
+    assert enviar(tipo="mensaje", texto="fallo") == []  # la palabra sola: aviso de error y nada más
+    assert [(m["tipo"], m.get("nivel")) for m in recibidos[antes:] if m["tipo"] == "aviso"] == [("aviso", "fallo")]
+    antes = len(recibidos)
+    assert enviar(tipo="mensaje", texto="arregla el fallo de la impresora") == ["pensar", "ficha"]  # es un encargo
+    assert not any(m["tipo"] == "aviso" for m in recibidos[antes:])
+    enviar(tipo="respuesta", a="ficha", opcion="cambiar")
+    enviar(tipo="mensaje", texto="una lista")
     assert not any(m.get("etiqueta") == "TRABAJANDO" for m in recibidos[antes:])
     assert enviar(tipo="respuesta", a="equipo", opcion="crear") == []  # no es lo que espera
     assert enviar(tipo="respuesta", a="ficha", opcion="cambiar") == []
@@ -147,13 +153,19 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
     nuevos = recibidos[antes:]
     assert "TRABAJANDO" in [m.get("etiqueta") for m in nuevos]
     assert all(t["agente"] for m in nuevos if m["tipo"] == "progreso" for t in m["tareas"])
+    orden = [m["nombre"] if m["tipo"] == "vista" else m["tipo"] for m in nuevos if m["tipo"] in ("vista", "aprobaciones")]
+    assert orden[0] == "codigo" and orden[-1] == "aprobaciones"  # el código se escribe antes de pedir permisos
     assert [m["items"][0]["id"] for m in nuevos if m["tipo"] == "aprobaciones"] == ["a1"]
     assert enviar(tipo="mensaje", texto="otra cosa") == []  # no empieza otro encargo con aprobaciones pendientes
     assert enviar(tipo="aprobar", id="no-existe", si=True) == []
     assert enviar(tipo="aprobar", id="a1", si=True) == []
     assert enviar(tipo="aprobar", id="a1", si=True) == []  # repetida, no cuenta
     assert enviar(tipo="aprobar", id="a2", si=False) == []
+    antes = len(recibidos)
     assert enviar(tipo="aprobar", id="a3", si=True) == ["listo"]
+    final = [m["nombre"] if m["tipo"] == "vista" else m["tipo"] for m in recibidos[antes:] if m["tipo"] in ("vista", "escena", "aviso")]
+    assert final[0] == "carpetas" and final[-2:] == ["escena", "aviso"]  # carpetas antes de listo y aviso al terminar
+    assert [m for m in recibidos[antes:] if m["tipo"] == "aviso"][0]["nivel"] == "hecho"
     listo = [m for m in recibidos if m["tipo"] == "escena" and m["nombre"] == "listo"][-1]["datos"]
     assert listo["coste"]["eur"] and listo["previsto_eur"]
     assert enviar(tipo="respuesta", a="listo", opcion="cambios") == []
@@ -164,7 +176,8 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
         enviar(tipo="aprobar", id=id, si=True)
     assert [m["nombre"] for m in recibidos if m["tipo"] == "escena"][-1] == "listo"
     assert {m["tipo"] for m in recibidos} == {"estado", "escena", "pensamiento", "registro", "respuesta_chat", "gasto",
-                                              "progreso", "aprobaciones", "vista"}
+                                              "progreso", "aprobaciones", "vista", "aviso"}
+    assert {m["nombre"] for m in recibidos if m["tipo"] == "escena"} == {"pensar", "ficha", "equipo", "construir", "listo", "reposo"}
     assert api.comprobar_conexion() == "listo"
 
 

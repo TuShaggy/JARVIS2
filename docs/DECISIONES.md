@@ -188,3 +188,10 @@
 ## 2026-12-12 — Fundido de entrada del HUD
 
 - **El HUD se esconde hasta que la esfera ha arrancado** (`data-listo`, con fundido de 0,5 s), porque antes se veía un instante el dibujo plano de repuesto (SVG) y luego saltaba a la esfera 3D; si `data-listo` no está a los 3 s, se muestra igualmente para no quedar nunca en negro. Sin WebGL sigue valiendo el dibujo plano.
+
+## 2026-12-12 — Tarea 2.7: simulador completo
+
+- **Contrato, `cerebro/` y HUD sin cambios.** Solo se usan `vista` y `aviso`, que ya existían (`aviso` admite `info`, `hecho` y `fallo`; el HUD lo pinta con `textContent`).
+- **Las vistas van dentro del encargo:** `codigo` se escribe al crear el equipo (antes de las aprobaciones, que la cierran) y `carpetas` se ordenan al aprobar lo último (antes de `listo`, que la cierra). Los atajos «carpetas», «código», «agentes» y «formato» se quedan.
+- **`aviso` `hecho` al terminar y «fallo» para ver el error.** «fallo» solo salta si el mensaje es exactamente esa palabra; «arregla el fallo de…» es un encargo normal (lo comprueba una prueba).
+

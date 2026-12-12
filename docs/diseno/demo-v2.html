@@ -848,13 +848,13 @@ const runFolders = (mode) => {
 // Correo
 const MAILS = [
   ['imp', 'GitHub', 'Nuevo inicio de sesión en tu cuenta', 'Desde Windows, hoy a las 21:40. Si fuiste tú, no hace falta hacer nada.'],
-  ['resp', 'Lucía', '¿Quedamos el jueves para lo de la app?', 'Quiere veros el jueves por la tarde. Te he preparado una respuesta.'],
+  ['resp', 'Persona A', '¿Quedamos el jueves para revisar el proyecto?', 'Quiere veros el jueves por la tarde. Te he preparado una respuesta.'],
   ['low', 'Boletín IA', 'Lo más importante de la semana', ''],
   ['imp', 'Proton', 'Tu almacenamiento está al 85 %', 'Te quedan 75 MB. Puedo borrar adjuntos antiguos si quieres.'],
-  ['low', 'Amazon', 'Tu pedido ha salido', ''],
-  ['resp', 'Marc', 'Te paso la propuesta del logo', 'Te pide que le digas algo antes del viernes.'],
-  ['low', 'Steam', 'Ofertas de invierno', ''],
-  ['low', 'LinkedIn', '3 personas han visto tu perfil', '']
+  ['low', 'Tienda', 'Tu pedido ha salido', ''],
+  ['resp', 'Persona B', 'Te paso la propuesta', 'Te pide que le digas algo antes del viernes.'],
+  ['low', 'Juegos', 'Ofertas de invierno', ''],
+  ['low', 'Red profesional', '3 personas han visto tu perfil', '']
 ];
 const runMail = () => {
   $('stgB').innerHTML = `<div class="mv"><div class="mstream">LEYENDO CORREOS NUEVOS <span class="rd"><i id="mrd"></i></span><b id="mc">0 / ${MAILS.length}</b></div>
@@ -862,15 +862,15 @@ const runMail = () => {
   MAILS.forEach(([k, who, subj, sum], i) => later(500 + i * 420, () => {
     const m = document.createElement('div'); m.className = 'mail'; m.innerHTML = '<b></b><span></span>' + (sum ? '<small></small>' : '');
     m.querySelector('b').textContent = who; m.querySelector('span').textContent = subj; if (sum) m.querySelector('small').textContent = sum;
-    if (who === 'Lucía') m.id = 'm-lucia';
+    if (who === 'Persona A') m.id = 'm-persona-a';
     $('ln-' + k).appendChild(m); $('lc-' + k).textContent = $('ln-' + k).children.length;
     $('mc').textContent = (i + 1) + ' / ' + MAILS.length; $('mrd').style.width = ((i + 1) / MAILS.length * 100) + '%';
   }));
   const tEnd = 500 + MAILS.length * 420 + 500;
   later(tEnd, () => {
-    $('m-lucia').classList.add('sel');
+    $('m-persona-a').classList.add('sel');
     $('draftbox').innerHTML = '<div class="draft"><div class="dh">BORRADOR PARA LUCÍA</div><p id="dtx"></p><div class="acts"><button class="act amber" data-m="send">Enviar</button><button class="act ghost" data-m="edit">Cambiar algo</button><span id="mtoast"></span></div></div>';
-    const txt = '¡Hola, Lucía! El jueves por la tarde me viene bien. ¿Te parece a las 18:00? Llevo las ideas de la app apuntadas.';
+    const txt = '¡Hola! El jueves por la tarde me viene bien. ¿Te parece a las 18:00? Llevo las ideas del proyecto apuntadas.';
     let i = 0; const ty = () => { $('dtx').textContent = txt.slice(0, ++i); if (i < txt.length) later(18, ty); }; ty();
   });
   return tEnd;
@@ -896,7 +896,7 @@ $('stage').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.v !== undefined) { if (!b.dataset.v) return setView(null); return setView(b.dataset.v, { title: b.dataset.v === 'mail' ? 'Tu correo, ordenado' : b.dataset.v === 'code' ? 'ordenar.py' : 'Tus fotos, ordenándose', mode: 'all', why: 'Lo has abierto tú.' }); }
   if (b.dataset.m === 'send') { b.disabled = true; $('mtoast').className = 'toast'; $('mtoast').textContent = 'Añadido a tus aprobaciones: lo envío cuando lo confirmes.'; }
-  if (b.dataset.m === 'edit') { $('msg').focus(); $('msg').placeholder = '¿Qué cambio en la respuesta a Lucía?'; }
+  if (b.dataset.m === 'edit') { $('msg').focus(); $('msg').placeholder = '¿Qué cambio en la respuesta a Persona A?'; }
 });
 
 const reset = () => { clearT(); paused = false; $('thoughts').innerHTML = ''; };
@@ -935,7 +935,7 @@ const G = {
     reset(); mark('mail'); dismissAgents(); hideSide(); $('chips').classList.add('off');
     addMsg('me', '<p>Revisa mi correo</p>'); setState('think', 'PENSANDO', '');
     later(1000, () => { setState('work', 'LEYENDO CORREO', ''); setView('mail', { title: 'Tu correo, ordenado', why: 'Me lo has pedido tú. Solo leo: no envío nada sin tu permiso.' }); });
-    later(1000 + 500 + MAILS.length * 420 + 600, () => { setState('talk', 'HABLANDO', ''); say('Tienes 2 importantes y 2 para responder. Te he dejado preparada la respuesta a Lucía.'); });
+    later(1000 + 500 + MAILS.length * 420 + 600, () => { setState('talk', 'HABLANDO', ''); say('Tienes 2 importantes y 2 para responder. Te he dejado preparada la respuesta a Persona A.'); });
     later(1000 + 500 + MAILS.length * 420 + 4000, () => setState('idle', 'ESPERANDO TU VISTO BUENO', ''));
   },
   code() { reset(); mark('code'); hideSide(); TEAM.forEach(([n, d, r]) => { if (n === 'Programador') { spawnAgent(n, d, r); setAgent(n, 'Escribe ordenar.py', 0.5); } }); setState('work', 'PROGRAMANDO', ''); setView('code', { title: 'ordenar.py', total: 9000, why: '<b>He cambiado aquí solo:</b> el Programador está escribiendo el código.' }); },

@@ -877,7 +877,7 @@
     botones(true);
   };
   addEventListener("pointermove", (evento) => {  // el panel se inclina con el ratón, siempre hacia la esfera
-    if (quieto.matches) return;
+    if (quieto.matches || evento.target.closest("#panel button")) return;  // sobre un botón el panel se queda quieto: si se mueve, el botón se escapa del ratón
     panel.style.setProperty("--ry", (-5 + (evento.clientX / innerWidth - 0.5) * 10).toFixed(2) + "deg");
     panel.style.setProperty("--rx", (-(evento.clientY / innerHeight - 0.5) * 6).toFixed(2) + "deg");
   });

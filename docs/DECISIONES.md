@@ -195,3 +195,4 @@
 - **Las vistas van dentro del encargo:** `codigo` se escribe al crear el equipo (antes de las aprobaciones, que la cierran) y `carpetas` se ordenan al aprobar lo último (antes de `listo`, que la cierra). Los atajos «carpetas», «código», «agentes» y «formato» se quedan.
 - **`aviso` `hecho` al terminar y «fallo» para ver el error.** «fallo» solo salta si el mensaje es exactamente esa palabra; «arregla el fallo de…» es un encargo normal (lo comprueba una prueba).
 
+- **El panel no se inclina con el ratón sobre sus botones** (2.7): al inclinarse mientras el cursor estaba encima, el botón se escapaba del ratón y el hover parpadeaba. Sobre un botón queda quieto; en el resto del panel sigue la inclinación.

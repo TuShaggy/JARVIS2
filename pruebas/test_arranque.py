@@ -33,6 +33,13 @@ def test_todo_script_del_hud_es_local():
         assert (main.HUD.parent / ruta).is_file(), ruta
 
 
+def test_hud_oculto_hasta_que_arranca_la_esfera_y_con_red_de_seguridad():
+    hud = main.HUD.read_text(encoding="utf-8")
+    assert "html:not([data-listo]) body { opacity: 0; }" in hud
+    assert 'setTimeout(() => document.documentElement.setAttribute("data-listo", ""), 3000)' in hud  # si un script falla
+    assert hud.rindex('setAttribute("data-listo"') > hud.index('<script src="cerebro3d.js">')  # y si todo va bien, justo después de la esfera
+
+
 def test_cerebro_se_importa():
     import cerebro  # noqa: F401
 

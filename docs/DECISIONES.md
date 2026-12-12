@@ -184,3 +184,7 @@
   | Esquina con carpetas | 3,39 % y 3,10 % | 15,1 % y 14,8 % | 70 fps |
 
   La esquina cuesta lo mismo que el reposo (dentro del ruido) y no baja la fluidez: 70 fps, el tope de esta pantalla. Los fps se cuentan como dibujos de la esfera por segundo, con un contador inyectado en `drawArrays`. La vista estaba quieta (sin chispas); mientras suben archivos habrá algo más. La GPU de esta tanda es más alta que la de la 2.5 (7,5 %), pero ahora sube también en reposo y ya se dijo que baila entre sesiones.
+
+## 2026-12-12 — Fundido de entrada del HUD
+
+- **El HUD se esconde hasta que la esfera ha arrancado** (`data-listo`, con fundido de 0,5 s), porque antes se veía un instante el dibujo plano de repuesto (SVG) y luego saltaba a la esfera 3D; si `data-listo` no está a los 3 s, se muestra igualmente para no quedar nunca en negro. Sin WebGL sigue valiendo el dibujo plano.

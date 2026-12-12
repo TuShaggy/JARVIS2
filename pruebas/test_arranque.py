@@ -181,8 +181,6 @@ def test_simulador_hace_un_encargo_sin_ia_y_espera_a_los_botones(tmp_path, monke
     assert [m for m in recibidos[antes:] if m["tipo"] == "aviso"][0]["nivel"] == "hecho"
     listo = [m for m in recibidos if m["tipo"] == "escena" and m["nombre"] == "listo"][-1]["datos"]
     assert listo["coste"]["eur"] and listo["previsto_eur"]
-    assert enviar(tipo="respuesta", a="listo", opcion="cambios") == []
-    assert enviar(tipo="mensaje", texto="más grande") == ["construir", "listo"]  # es un cambio, no otro encargo
     assert enviar(tipo="respuesta", a="listo", opcion="nuevo") == ["reposo"]
     assert enviar(tipo="mensaje", texto="agentes") == ["construir"]  # directo a construir, para ver los agentes
     for id in ("a1", "a2", "a3"):

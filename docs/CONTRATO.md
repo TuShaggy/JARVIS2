@@ -34,9 +34,9 @@ Todos son texto salvo los indicados. Todos son opcionales: lo que no llega no se
 | `reposo` | ninguno | — |
 | `pensar` | `peticion` (si falta, el HUD enseña lo último que escribió el usuario) | — |
 | `ficha` | `entendido`, `supuesto`, `ideas`, `no_hare`, `coste` (estimado) | `vale`, `cambiar` (el cambio se escribe después como `mensaje`) |
-| `equipo` | `texto`, `agentes` (lista de `nombre`, `para`), `pregunta` (sí/no: solo con sí hay botones) | `crear`, `no` |
+| `equipo` | `texto`, `agentes` (lista de `nombre`, `para`, `modelo`, `instrucciones`), `reglas`, `pregunta` (sí/no: solo con sí hay botones) | `crear`, `no` |
 | `construir` | ninguno | — |
-| `listo` | `titulo`, `texto`, `coste` (real), `previsto_eur` (número) | `cambios` (el cambio se escribe después como `mensaje`), `nuevo` |
+| `listo` | `titulo`, `texto`, `coste` (real), `previsto_eur` (número) | `nuevo` |
 
 ### `vista` (modo contenido)
 
@@ -55,11 +55,13 @@ Objeto opcional: `{"eur":0.46,"tokens":120000,"partes":[{"modelo":"opus","para":
 
 La `ficha` real la manda el Coordinador (3.1) cuando el usuario pide un encargo. Su `coste` lo calcula el cerebro con `cerebro/precios.json`; si no hay tamaño válido, la ficha sale sin `coste`. Cada `ficha` nueva vacía el registro del panel. «Aprobar ficha» (`respuesta` `ficha`/`vale`) se anota, avisa y mete en la bandeja los permisos del proyecto; `cambiar` espera el siguiente `mensaje`. El nombre del proyecto y los permisos no viajan en los `datos` de la ficha: el cerebro los guarda y salen en `aprobaciones`. Mientras la última ficha siga sin aprobar, el cerebro la vuelve a mandar (`escena` `ficha`, con los mismos `datos`) al abrir la ventana, antes de las `aprobaciones`; deja de hacerlo al aprobarla, y una ficha nueva la sustituye.
 
-`equipo` la manda el Coordinador (3.3) al aprobar una ficha que propone agentes, con `pregunta` en sí. `crear` escribe los agentes y `no` no escribe nada; en los dos casos llega otra `equipo` sin `pregunta` que dice lo que pasó (`agentes`: los creados). Mientras no se decida, el cerebro la vuelve a mandar al abrir la ventana (si no hay una ficha sin aprobar); una ficha nueva la descarta. Crear agentes se pide solo aquí, nunca en `aprobaciones`.
+`equipo` la manda el Coordinador (3.3) al aprobar una ficha que propone agentes, con `pregunta` en sí. Cada agente lleva sus `instrucciones` tal como se guardan y `reglas` son las comunes a todos: el usuario las ve antes de decidir. `crear` es aprobarlas: escribe los agentes y empieza el trabajo con ellos; `no` no escribe nada y empieza el trabajo sin ellos. Mientras no se decida, el cerebro la vuelve a mandar al abrir la ventana (si no hay una ficha sin aprobar); una ficha nueva la descarta. Crear agentes se pide solo aquí, nunca en `aprobaciones`.
 
 `aprobaciones` lleva los pendientes de un solo proyecto, el más antiguo. Se envía al aprobar una ficha con permisos, al abrir la ventana si queda algo pendiente y al decidir el último pendiente de un proyecto, si hay otro. El HUD enseña `proyecto` y, si aún se está yendo el anterior, espera un segundo para que un doble clic no decida el siguiente. El `id` de cada item es único y vuelve tal cual en `aprobar`; uno desconocido o ya decidido se ignora.
 
 Con `agente` en las tareas de `progreso`, el HUD saca de la esfera una bolita por agente: su tarea es la que está `en_curso` y su avance, (hechas + ½ en curso) / total. Vuelve a la esfera cuando todas sus tareas están `hecho` o llega `listo`.
+
+El trabajo (3.4) empieza al aprobar una ficha sin agentes, o al decidir el equipo: `escena` `construir`, `progreso` en cada paso y `escena` `listo` con `aviso` (`hecho`, o `fallo` si se quedó a medias). `listo`/`nuevo` devuelve `escena` `reposo`. Mientras trabaja se puede escribir: se contesta entre paso y paso.
 
 Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje), `TRABAJANDO` (mientras construye) y `EN ESPERA` (al terminar, también si falla). El HUD mueve la esfera según la etiqueta: `PENSANDO` y `TRABAJANDO` tienen su movimiento y cualquier otra la deja en reposo; mientras llega una `respuesta_chat` la esfera «habla» un momento por su cuenta.
 

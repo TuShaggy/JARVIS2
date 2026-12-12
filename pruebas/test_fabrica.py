@@ -37,7 +37,7 @@ def test_al_aprobar_la_ficha_se_pregunta_por_el_equipo_y_no_en_la_bandeja(tmp_pa
     salida = proponer(jarvis, conexion, DISENADOR, permisos=[
         {"que": "Crear agente Diseñador", "por_que": "x"}, {"que": "Publicar", "por_que": "y"}])
     [datos] = escenas(salida)
-    assert datos["pregunta"] is True and datos["agentes"] == [{"nombre": "Diseñador", "para": "las pantallas"}]
+    assert datos["pregunta"] is True and datos["agentes"] == [DISENADOR] and "claves" in datos["reglas"]
     assert [i["que"] for i in salida[-1]["items"]] == ["Publicar"]  # no se pide dos veces
     assert not avisos(salida) and creados(tmp_path) == []  # sin el sí no hay archivo
 
@@ -51,9 +51,7 @@ def test_crear_escribe_el_agente_en_borrador(tmp_path):
     for linea in ("nombre: Diseñador", "modelo: haiku", "estado: borrador", "proyecto: Web"):
         assert linea in texto.split("\n")
     assert coordinador.instrucciones(archivo) == "Diseñas pantallas."
-    [datos] = escenas(salida)
-    assert not datos["pregunta"] and "Diseñador" in datos["texto"]
-    assert avisos(salida) == [("info", "Creados; aún no sé ponerlos a trabajar")]
+    assert not avisos(salida) and jarvis.encargos[0]["agentes"] == [DISENADOR]  # empieza el trabajo con él
     assert historial.ultimos(1)[0]["texto"] == "Agente creado: Diseñador"
     assert decidir(jarvis, "crear") == []  # doble clic
 
@@ -61,8 +59,8 @@ def test_crear_escribe_el_agente_en_borrador(tmp_path):
 def test_ahora_no_no_escribe_nada(tmp_path):
     jarvis, conexion, historial = montar(tmp_path)
     proponer(jarvis, conexion, DISENADOR)
-    [datos] = escenas(decidir(jarvis, "no"))
-    assert not datos["pregunta"] and creados(tmp_path) == []
+    decidir(jarvis, "no")
+    assert creados(tmp_path) == [] and jarvis.encargos[0]["agentes"] == []
     assert historial.ultimos(1)[0]["texto"] == "Agentes no creados: Diseñador"
     assert decidir(jarvis, "crear") == [] and creados(tmp_path) == []
 
@@ -75,8 +73,8 @@ def test_no_pisa_y_el_aviso_cuenta_solo_lo_creado(tmp_path):
     salida = decidir(jarvis, "crear")
     assert (tmp_path / "creados" / "diseñador.md").read_text(encoding="utf-8") == "mío"
     assert creados(tmp_path) == ["diseñador.md"]  # ni un segundo Coordinador
-    assert avisos(salida) == [("fallo", "No he creado ninguno: ya existen o el nombre no vale")]
-    assert escenas(salida)[0]["agentes"] == []
+    assert avisos(salida) == [("fallo", "No he creado ninguno: ya existen o el nombre no vale. Lo hago yo.")]
+    assert jarvis.encargos[0]["agentes"] == []
 
 
 @pytest.mark.parametrize("nombre, archivo", [("../x", "x.md"), ("C:\\x", "cx.md"), ("a---b", "a-b.md"),

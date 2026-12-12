@@ -1,4 +1,4 @@
-"""Fábrica de agentes: escribe en una carpeta los agentes que el usuario aprobó. Nada los usa todavía (3.4).
+"""Fábrica de agentes: escribe en una carpeta los agentes que el usuario aprobó.
 Todo lo que llega lo escribe la IA: ni el nombre sale de la carpeta ni se pisa un archivo."""
 from datetime import date
 from pathlib import Path
@@ -29,15 +29,20 @@ def nombres(*carpetas):
     return hallados
 
 
+def preparar(agente):
+    """(modelo, instrucciones) tal como se guardan: lo que el usuario ve es lo que aprueba."""
+    modelo = agente.get("modelo") if agente.get("modelo") in MODELOS else "sonnet"
+    return modelo, tapar.tapar(agente.get("instrucciones") or "")[0][:TOPE_INSTRUCCIONES]
+
+
 def crear(carpeta, agente, proyecto, ocupados):
     """Escribe el agente en borrador y devuelve su ruta; None si el nombre no vale o ya existe."""
     nombre = limpiar(agente.get("nombre"))
     clave = nombre.casefold()
     if not nombre or clave in RESERVADOS or clave in {o.casefold() for o in ocupados}:
         return None
-    modelo = agente.get("modelo") if agente.get("modelo") in MODELOS else "sonnet"
+    modelo, instrucciones = preparar(agente)
     proyecto = re.sub("-{2,}", "-", " ".join(tapar.tapar(proyecto)[0].split()))
-    instrucciones = tapar.tapar(agente.get("instrucciones") or "")[0][:TOPE_INSTRUCCIONES]
     ruta = Path(carpeta) / f"{nombre.lower().replace(' ', '-')}.md"
     ruta.parent.mkdir(parents=True, exist_ok=True)
     try:

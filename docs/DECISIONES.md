@@ -225,3 +225,12 @@
 - **Un archivo, un trabajo.** `hud/index.html` y `cerebro/coordinador.py` crecían con cada tarea; se parten antes de la 3.4, moviendo el código sin reescribirlo. Ni el contrato ni el aspecto cambian.
 - **En el cerebro:** el coordinador reparte los mensajes y habla con Claude; `botones.py` es lo que pasa al pulsar en el HUD, `ficha.py` lee la respuesta y `historial.py` la guarda.
 - **En el HUD, archivos sueltos sin módulos ni paso de compilación:** comparten nombres como antes. El orden de `<link>` y `<script>` en `index.html` importa (cascada y dependencias) y `test_arranque.py` exige la lista exacta: al añadir un archivo, se apunta allí.
+
+## 2026-12-12 — Tarea 3.4: los agentes trabajan
+
+- **Claude va sin herramientas** (decisión del usuario): devuelve texto y JARVIS escribe los archivos en `proyectos/`, fuera de git. En Windows, Claude Code no puede aislar comandos y un script podría leer las claves. Ejecutar queda para la 3.5, en WSL2.
+- **5 llamadas como mucho por encargo:** una reparte y hasta cuatro pasos, todas contando en el tope diario.
+- **Las instrucciones se aprueban en la pantalla de equipo,** que ya existía: «Crear y aprobar». Con «Ahora no» trabaja el coordinador. Las reglas comunes están en `agentes/comun/reglas.md`.
+- **El coste real** suma las llamadas del trabajo (no la de la ficha) con `precios.json`; la caché, aproximada.
+- **Se quita «Pedir cambios»** de `listo` hasta que haga algo.
+- **Si se cierra la ventana a mitad,** el encargo no se reanuda; lo escrito se queda en su carpeta.

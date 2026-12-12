@@ -45,6 +45,13 @@ class Bandeja:
                     return item["que"], all(i["si"] is not None for i in proyecto["items"])
         return None
 
+    def aprobados(self, proyecto):
+        """Lo que se aprobó en la última tanda de ese proyecto."""
+        for grupo in reversed(self._leer()):
+            if grupo["proyecto"] == tapar.tapar(proyecto)[0]:
+                return {i["que"] for i in grupo["items"] if i["si"]}
+        return set()
+
     def pendientes(self):
         """El mensaje `aprobaciones` del proyecto más antiguo con algo pendiente, o None."""
         for proyecto in self._leer():

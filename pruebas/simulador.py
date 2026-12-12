@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import main  # noqa: E402
 from cerebro import claude, claves  # noqa: E402
+from cerebro import encargo as cerebro_encargo  # noqa: E402
 
 
 class Falsa:
@@ -170,10 +171,6 @@ class Encargo:
         self._emitir(self.gasto())
         self._emitir(estado("EN ESPERA", frase))
 
-    def _construir(self, *registros):
-        self._seguir(estado("TRABAJANDO", "Construyendo"), escena("construir"), progreso(0), *map(registro, registros))
-        self._acabar()
-
     def _empezar(self):
         """Primera mitad de la construcción; luego espera a que apruebes o rechaces lo pendiente."""
         self._seguir(estado("TRABAJANDO", "Construyendo"), escena("construir"), registro("Equipo creado"), progreso(0),
@@ -195,7 +192,8 @@ class Encargo:
 
     def _acabar(self):
         self._seguir(progreso(3), registro("Pruebas superadas"), progreso(4),
-                     escena("listo", titulo="Tu programa está listo", texto="Es de mentira: lo ha inventado el simulador.",
+                     escena("listo", titulo="Tu programa está listo",
+                            texto="Es de mentira: lo ha inventado el simulador.\nArchivos:\nordenar.py",
                             coste={"eur": REAL, "tokens": 105000}, previsto_eur=COSTE["eur"]),
                      {"tipo": "aviso", "nivel": "hecho", "texto": "Tu programa está listo"})
         self._parar("listo", "Terminado")
@@ -221,9 +219,6 @@ class Encargo:
             self._peticion = "Prueba de agentes"
             self._empezar()
             return
-        if self._espera == "listo":
-            self._construir(f"Cambio pedido: {texto}")
-            return
         if self._espera == "ficha":
             self._seguir(estado("PENSANDO", "Cambiando la ficha"), ficha(self._peticion, texto),
                          registro("Ficha cambiada"), {"tipo": "respuesta_chat", "texto": "Cambiado. Mira la ficha."})
@@ -243,14 +238,16 @@ class Encargo:
         if pedido == ("ficha", "vale"):
             self._seguir(registro("Ficha aprobada"),
                          escena("equipo", texto="Para esto me hacen falta tres ayudantes.", pregunta=True,
-                                agentes=[{"nombre": "Diseñador", "para": "Pensar las pantallas"},
-                                         {"nombre": "Programador", "para": "Construirlo"},
-                                         {"nombre": "Revisor", "para": "Probarlo y entregarlo"}]))
+                                agentes=[{"nombre": n, "para": p, "modelo": "sonnet",
+                                          "instrucciones": f"Eres el {n}. {p}. (Instrucciones de mentira.)"}
+                                         for n, p in (("Diseñador", "Pensar las pantallas"), ("Programador", "Construirlo"),
+                                                      ("Revisor", "Probarlo y entregarlo"))],
+                                reglas=cerebro_encargo.reglas()))
             self._parar("equipo", "¿Creo el equipo?")
         elif pedido == ("equipo", "crear"):
             self._empezar()
-        elif pedido in (("ficha", "cambiar"), ("listo", "cambios")):
-            self._espera = pedido[0]
+        elif pedido == ("ficha", "cambiar"):
+            self._espera = "ficha"
             self._emitir({"tipo": "respuesta_chat", "texto": "Escribe abajo qué quieres cambiar."})
         else:  # "Ahora no" y "Nuevo encargo"
             self._seguir(escena("reposo"))

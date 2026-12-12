@@ -33,6 +33,11 @@ function dato(z, titulo, texto) {
   dl.append(el("dt", "", titulo), el("dd", "", String(texto)));
   return bloque(z, [dl]);
 }
+function plegado(titulo, texto) {
+  const d = el("details");
+  d.append(el("summary", "", titulo), el("p", "", String(texto)));
+  return d;
+}
 function acciones(...opciones) {
   const fila = el("div", "acts");
   fila.style.setProperty("--d", (orden++ * 0.12).toFixed(2) + "s");
@@ -91,10 +96,12 @@ const PINTA = {
     for (const a of Array.isArray(d.agentes) ? d.agentes : []) {
       const li = el("li");
       li.append(el("b", "", (a && a.nombre) || ""), el("span", "", (a && a.para) || ""));
+      if (a && a.instrucciones) li.append(plegado(["Instrucciones", a.modelo].filter(Boolean).join(" · "), a.instrucciones));
       lista.append(li);
     }
     return [bloque(46, [encabezado("EQUIPO")]), d.texto && bloque(22, [el("p", "texto", d.texto)]), lista.children.length && bloque(16, [lista]),
-      d.pregunta && acciones(["crear", "Crear agentes"], ["no", "Ahora no"])];
+      d.reglas && bloque(10, [plegado("Reglas que siguen todos", d.reglas)]),
+      d.pregunta && acciones(["crear", "Crear y aprobar"], ["no", "Ahora no"])];
   },
   construir: () => {
     const total = el("div", "total"), barra = el("div", "pbar"), gastado = el("p", "running"), tareas = el("ol", "steps");
@@ -114,7 +121,7 @@ const PINTA = {
     if (titulo) titulo.dataset.dec = "";
     return [bloque(46, [encabezado("LISTO"), titulo], "listo"), dato(20, "RESULTADO", d.texto),
       bloqueCoste("COSTE REAL SI FUERA POR API", d.coste, esNumero(d.previsto_eur) ? `previsto ${eur(d.previsto_eur)}` : ""),
-      acciones(["cambios", "Pedir cambios"], ["nuevo", "Nuevo encargo"])];
+      acciones(["nuevo", "Nuevo encargo"])];
   },
 };
 
@@ -226,7 +233,7 @@ panel.onclick = async (evento) => {
   const { opcion } = boton.dataset;
   if (!opcion) return;
   botones(false);  // un solo clic: vuelven al llegar otra escena o al terminar el envío
-  if (opcion === "cambiar" || opcion === "cambios") $("mensaje").focus();
+  if (opcion === "cambiar") $("mensaje").focus();
   try {
     await window.pywebview.api.enviar({ tipo: "respuesta", a: principal.dataset.escena, opcion });
   } catch {

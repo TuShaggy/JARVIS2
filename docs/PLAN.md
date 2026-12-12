@@ -36,7 +36,8 @@ Objetivo: hablar con JARVIS en una ventana sencilla y que conteste bien.
 - [x] 3.2 Bandeja de aprobaciones por proyecto.
 - [x] 3.3 Fábrica de agentes: propone y crea agentes en `agentes/`. Primero: que Claude reciba lo que el usuario aprobó o rechazó (hoy no lo sabe y puede volver a pedirlo). Cambia el texto del contrato, sin mensajes nuevos.
 - [x] Orden interno (antes de la 3.4): partir `hud/index.html` y `cerebro/coordinador.py` en archivos de un solo trabajo, sin cambiar lo que hace JARVIS.
-- [ ] 3.4 Progreso y aviso al terminar, con el coste real si fuera por API frente al previsto. Antes de poner a trabajar a un agente creado, el usuario ve y aprueba sus instrucciones.
+- [x] 3.4 Progreso y aviso al terminar, con el coste real si fuera por API frente al previsto. Antes de poner a trabajar a un agente creado, el usuario ve y aprueba sus instrucciones.
+- [ ] 3.5 Ejecutar lo que escriben los agentes dentro de Linux (WSL2), sin acceso a los discos de Windows, comprobado con claves falsas.
 
 ## Fase 4 — Voz y memoria
 

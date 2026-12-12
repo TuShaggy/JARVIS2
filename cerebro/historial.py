@@ -25,10 +25,10 @@ class Historial:
         return self._hechos()[-n:]
 
     def hoy(self):
-        """(respuestas, tokens) de hoy. Los tokens incluyen los de caché, para no quedarse corto."""
+        """(respuestas, tokens) de hoy: toda línea con gasto, de la charla o del trabajo. Los tokens incluyen los de caché, para no quedarse corto."""
         dia = datetime.now().date().isoformat()
         gastos = [h.get("gasto") or {} for h in self._hechos()
-                  if h.get("rol") == "jarvis" and h.get("hora", "").startswith(dia)]
+                  if (h.get("rol") == "jarvis" or "gasto" in h) and h.get("hora", "").startswith(dia)]
         return len(gastos), sum(sum(g.values()) for g in gastos)
 
     def _hechos(self):

@@ -146,8 +146,9 @@ EQUIPO = """<pre id="r"></pre><script>
   const r = {};
   try {
     const hostil = '<img src=x onerror="window.pwned=1"><b>x</b>';
-    recibir({ tipo: "escena", nombre: "equipo", datos: { texto: hostil, pregunta: true, agentes: [{ nombre: hostil, para: hostil }] } });
-    r.textos = [...document.querySelectorAll("#panel .texto, #panel .equipo li > *")].map((n) => [n.textContent === hostil, n.children.length]);
+    recibir({ tipo: "escena", nombre: "equipo", datos: { texto: hostil, pregunta: true, agentes: [{ nombre: hostil, para: hostil, instrucciones: hostil }], reglas: hostil } });
+    r.plegados = [...document.querySelectorAll("#panel details p")].map((n) => [n.textContent === hostil, n.children.length]);
+    r.textos = [...document.querySelectorAll("#panel .texto, #panel .equipo li > :not(details)")].map((n) => [n.textContent === hostil, n.children.length]);
     r.botones = [...document.querySelectorAll("#panel button")].map((b) => b.textContent);
     recibir({ tipo: "escena", nombre: "equipo", datos: { texto: "hecho", agentes: [], pregunta: false } });
     r.despues = document.querySelectorAll("#panel button").length;
@@ -160,8 +161,9 @@ EQUIPO = """<pre id="r"></pre><script>
 def test_el_equipo_sale_como_texto_y_solo_pregunta_con_botones(tmp_path):
     r = abrir_hud(tmp_path, EQUIPO)
     assert "error" not in r, r
+    assert r["plegados"] == [[True, 0]] * 2  # instrucciones y reglas, sin etiquetas dentro
     assert r["textos"] == [[True, 0]] * 3  # texto, nombre y para: sin etiquetas dentro
-    assert r["botones"] == ["Crear agentes", "Ahora no"] and r["despues"] == 0
+    assert r["botones"] == ["Crear y aprobar", "Ahora no"] and r["despues"] == 0
 
 
 @pytest.mark.skipif(not EDGE, reason="sin Microsoft Edge")

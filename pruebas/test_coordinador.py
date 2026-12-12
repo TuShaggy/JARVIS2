@@ -14,7 +14,7 @@ class Conexion:
     def __init__(self, texto="Hola", error=None):
         self.texto, self.error, self.vistos = texto, error, []
 
-    def responder(self, system, mensajes):
+    def responder(self, system, mensajes, modelo=None):
         self.vistos.append((system, mensajes))
         if self.error:
             raise self.error
@@ -29,7 +29,7 @@ CONTRATO = {"estado": {"etiqueta", "frase"}, "pensamiento": {"texto"}, "respuest
 
 
 def cumple(mensaje):
-    return mensaje.get("tipo") in CONTRATO and set(mensaje) == CONTRATO[mensaje["tipo"]] | {"tipo"}
+    return mensaje.get("tipo") in CONTRATO and set(mensaje) - {"coste"} == CONTRATO[mensaje["tipo"]] | {"tipo"}
 
 
 class Jarvis(coordinador.Coordinador):
@@ -46,7 +46,10 @@ def montar(tmp_path, **opciones):
     conexion = Conexion(**opciones)
     historial = coordinador.Historial(tmp_path / "historial.jsonl")
     emitidos = []
-    jarvis = Jarvis(lambda: conexion, historial, emitidos.append, carpeta_agentes=tmp_path / "creados")
+    jarvis = Jarvis(lambda: conexion, historial, emitidos.append, carpeta_agentes=tmp_path / "creados",
+                    carpeta_proyectos=tmp_path / "proyectos")
+    jarvis.encargos = []  # el trabajo en sí se prueba en test_encargo.py
+    jarvis._trabajar = lambda nuevo: (jarvis.encargos.append(nuevo), setattr(jarvis, "_trabajando", False))
     jarvis.emitidos = emitidos
     return jarvis, conexion, historial
 
@@ -163,12 +166,15 @@ def test_una_clave_en_la_ficha_sale_tapada(tmp_path):
     assert FALSA not in json.dumps(salida) and FALSA not in historial.ruta.read_text(encoding="utf-8")
 
 
-def test_aprobar_la_ficha_solo_se_anota_y_avisa(tmp_path):
-    jarvis, conexion, historial = montar(tmp_path)
-    registro, aviso = jarvis.atender({"tipo": "respuesta", "a": "ficha", "opcion": "vale"})
+def test_aprobar_la_ficha_la_anota_y_empieza_el_trabajo(tmp_path):
+    jarvis, conexion, historial = montar(tmp_path, texto=ficha_de())
+    jarvis.atender({"tipo": "mensaje", "texto": "ordena mis fotos"})
+    [registro] = jarvis.atender({"tipo": "respuesta", "a": "ficha", "opcion": "vale"})
     assert registro["texto"] == "Ficha aprobada"
-    assert aviso == {"tipo": "aviso", "nivel": "info", "texto": "Ficha aprobada; aún no sé construirla"}
-    assert not conexion.vistos and lineas(historial)[-1]["rol"] == "herramienta"
+    assert len(jarvis.encargos) == 1 and jarvis.encargos[0]["agentes"] == []
+    assert len(conexion.vistos) == 1 and lineas(historial)[-1]["rol"] == "herramienta"
+    assert jarvis.atender({"tipo": "respuesta", "a": "ficha", "opcion": "vale"})[1:] == []  # doble clic
+    assert len(jarvis.encargos) == 1
 
 
 def test_cambiar_la_ficha_espera_al_mensaje_y_la_reescribe(tmp_path):

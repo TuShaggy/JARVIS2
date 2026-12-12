@@ -21,6 +21,7 @@ Antes de nada lee `docs/PLAN.md`. Para el porqué de las cosas, `docs/DECISIONES
 5. **Contrato.** El cerebro y el HUD solo se hablan con los mensajes de `docs/CONTRATO.md`. Un cambio solo de aspecto no toca `cerebro/`. El contrato no se cambia sin una tarea del plan que lo diga.
 6. **Permisos.** Nada que cueste dinero, se envíe, se publique o se borre sin aprobación del usuario (va a la bandeja de aprobaciones).
 7. `git push` solo cuando el usuario lo pida.
+8. **Supervisor.** Antes de enseñar un plan y antes de dar el informe final, pásalo al ayudante `supervisor`, corrige lo que diga y añade al final una línea «Supervisor: OK» o «Supervisor corrigió: …».
 
 ## Mapa
 

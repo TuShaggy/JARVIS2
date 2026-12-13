@@ -5,11 +5,12 @@ import json
 from pathlib import Path
 import re
 
-from . import claude, entrega, fabrica, precios, tapar
+from . import claude, encierro, entrega, fabrica, precios, tapar
 
 REGLAS = Path(__file__).parent.parent / "agentes" / "comun" / "reglas.md"
 MODELOS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}
 TOPE_PASOS = 4
+TOPE_CORRECCIONES = 2
 TOPE_CONTEXTO = 60_000  # letras de archivos ya escritos que se reenvían en cada paso
 PLAN = re.compile(r"<plan>(.*?)</plan>", re.S)
 ARCHIVO = re.compile(r'<archivo nombre="([^"\n]+)">\n?(.*?)</archivo>', re.S)
@@ -21,7 +22,12 @@ ESCRIBIR = """Escribe cada archivo entero, así, con su ruta relativa:
 <archivo nombre="index.html">
 contenido
 </archivo>
-Para corregir uno que ya existe, devuélvelo entero. Fuera de los bloques, una frase como mucho."""
+Para corregir uno que ya existe, devuélvelo entero. Fuera de los bloques, una frase como mucho.
+En Python: el programa entra por main.py y se prueba sin red y sin ventana. Si pide datos por teclado, pon respuestas
+de ejemplo en entrada.txt. Si usa librerías, apúntalas en requirements.txt (solo nombre y versión).
+En una web: la página principal es index.html y no carga nada de internet (ni librerías ni fuentes de fuera)."""
+CORREGIR = """Eres el coordinador. El programa ha fallado al probarlo: corrige lo que haga falta. Si solo falla porque
+necesita internet o una pantalla, no devuelvas ningún archivo."""
 
 
 class Parar(Exception):
@@ -48,6 +54,7 @@ class Trabajo:
         self._agentes = {a["nombre"]: a for a in encargo.get("agentes") or []}
         self._pasos, self._hechos, self._gastos, self._archivos = [], 0, [], {}
         self._carpeta = None
+        self._prueba, self._salida = "", ""
 
     def hacer(self):
         self._emitir({"tipo": "estado", "etiqueta": "TRABAJANDO", "frase": "Construyendo"})
@@ -59,6 +66,7 @@ class Trabajo:
                 self._progreso()
                 self._hacer_paso(paso)
                 self._hechos += 1
+            self._probar()
             self._progreso()
             if not self._archivos:
                 raise Parar("Ningún paso ha entregado un archivo.")
@@ -109,14 +117,21 @@ class Trabajo:
         agente = self._agentes.get(paso["agente"])
         quien = agente["instrucciones"] if agente else "Eres el coordinador y haces este paso tú."
         partes = [self._encargo(), "", "## Pasos", *(f"{i}. {p['nombre']}" for i, p in enumerate(self._pasos, 1)),
-                  "", f"## Tu paso: {paso['nombre']}", paso["que"]]
-        sitio = TOPE_CONTEXTO
+                  "", f"## Tu paso: {paso['nombre']}", paso["que"], *self._escrito()]
+        respuesta = self._pedir(f"{reglas()}\n\n{quien}\n\n{ESCRIBIR}", "\n".join(partes),
+                                agente["modelo"] if agente else "sonnet", paso["nombre"])
+        self._guardar(respuesta, f"del paso «{paso['nombre']}»")
+
+    def _escrito(self):
+        """Los archivos que ya hay, para que Claude los vea."""
+        partes, sitio = [], TOPE_CONTEXTO
         for nombre, texto in self._archivos.items():
             sitio -= len(texto)
             partes += ["", f'<archivo nombre="{nombre}">', texto if sitio >= 0 else "(no cabe aquí; no lo cambies)",
                        "</archivo>"]
-        respuesta = self._pedir(f"{reglas()}\n\n{quien}\n\n{ESCRIBIR}", "\n".join(partes),
-                                agente["modelo"] if agente else "sonnet", paso["nombre"])
+        return partes
+
+    def _guardar(self, respuesta, de_donde):
         bloques, perdidos = ARCHIVO.findall(respuesta), False
         for nombre, texto in bloques:
             guardado = entrega.escribir(self._carpeta, nombre.strip(), texto)
@@ -127,7 +142,53 @@ class Trabajo:
                 self._apuntar("No he guardado un archivo: su nombre o su tamaño no valen")
                 perdidos = True
         if perdidos or respuesta.count("<archivo ") > len(bloques):  # p. ej. una respuesta cortada
-            raise Parar(f"Un archivo del paso «{paso['nombre']}» no ha llegado entero o no vale.")
+            raise Parar(f"Un archivo {de_donde} no ha llegado entero o no vale.")
+
+    def _tarea(self, nombre):
+        self._pasos.append({"nombre": nombre, "agente": None})
+        self._progreso()
+
+    def _probar(self):
+        """Ejecuta el programa entregado y, si falla, pide que lo corrijan (con tope)."""
+        if not any(n.endswith((".py", ".html")) for n in self._archivos):
+            return
+        programa = encierro.principal(list(self._archivos))
+        if not programa:
+            self._prueba = "No se ha probado: hay varios programas o páginas y ninguno es main.py ni index.html."
+            return
+        for intento in range(TOPE_CORRECCIONES + 1):
+            self._tarea("Probarlo otra vez" if intento else "Probarlo")
+            nombres = list(self._archivos)
+            programa = encierro.principal(nombres) or programa  # si la corrección añade otro .py, sigue siendo el mismo
+            resultado = encierro.probar(self._carpeta, nombres, programa)
+            self._hechos += 1
+            self._apuntar_prueba(resultado, programa.endswith(".html"))
+            if resultado["estado"] != "falla":
+                return
+            if intento == TOPE_CORRECCIONES:
+                break
+            self._tarea("Corregir")
+            texto = [self._encargo(), "", "## Ha fallado al probarlo", resultado["motivo"], resultado["salida"],
+                     *self._escrito()]
+            respuesta = self._pedir(f"{reglas()}\n\n{CORREGIR}\n\n{ESCRIBIR}", "\n".join(texto), "sonnet", "corregir")
+            if "<archivo " not in respuesta:  # no es un fallo del código (ver CORREGIR)
+                self._hechos += 1
+                self._prueba = "No se puede comprobar solo: necesita internet o una pantalla."
+                return
+            self._guardar(respuesta, "de la corrección")
+            self._hechos += 1
+        self._progreso()
+        raise Parar("El programa falla al probarlo.")
+
+    def _apuntar_prueba(self, resultado, web):
+        estado, motivo = resultado["estado"], resultado["motivo"]
+        bien = "La página carga sin errores. Cómo se ve, míralo tú." if web else "Funciona."
+        self._prueba = {"funciona": bien, "falla": f"Falla. {motivo}", "sigue": f"{motivo} No se puede comprobar solo.",
+                        "sin_probar": f"No se ha probado. {motivo}"}[estado]
+        self._apuntar(f"Prueba: {self._prueba}")
+        if resultado["bajado"]:
+            self._prueba += f" Librerías bajadas: {', '.join(resultado['bajado'])}."
+        self._salida = resultado["salida"]
 
     def _coste(self):
         return precios.real(self._gastos)
@@ -153,6 +214,7 @@ class Trabajo:
             except OSError:
                 pass
         datos = {"titulo": "Me he quedado a medias" if fallo else "Tu encargo está listo", "texto": "\n".join(lineas)}
+        datos.update({c: v for c, v in (("prueba", self._prueba), ("salida", self._salida)) if v})
         if self._gastos:
             datos["coste"] = self._coste()
             previsto = (self._datos.get("coste") or {}).get("eur")

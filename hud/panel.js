@@ -119,7 +119,9 @@ const PINTA = {
   listo: (d) => {
     const titulo = d.titulo ? el("h2", "", d.titulo) : null;
     if (titulo) titulo.dataset.dec = "";
-    return [bloque(46, [encabezado("LISTO"), titulo], "listo"), dato(20, "RESULTADO", d.texto),
+    const salida = dato(12, "SALIDA DEL PROGRAMA", d.salida);
+    if (salida) salida.classList.add("salida");
+    return [bloque(46, [encabezado("LISTO"), titulo], "listo"), dato(20, "RESULTADO", d.texto), dato(16, "PRUEBA", d.prueba), salida,
       bloqueCoste("COSTE REAL SI FUERA POR API", d.coste, esNumero(d.previsto_eur) ? `previsto ${eur(d.previsto_eur)}` : ""),
       acciones(["nuevo", "Nuevo encargo"])];
   },

@@ -50,6 +50,7 @@
 .stk summary { padding: 6px 0; cursor: pointer; font: 500 10px/1.4 var(--f); letter-spacing: .2em; text-transform: uppercase; color: var(--cy); }
 .stk details p { white-space: pre-wrap; font: 300 13px/1.5 var(--f); color: #9FB6C4; }
 .listo ~ .blk dd { white-space: pre-line; user-select: text; }
+.listo ~ .salida dd { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 22vh; overflow: auto; }
 .acts { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 6px; padding-left: 18px; }
 .act { min-height: 40px; padding: 0 20px; border-radius: 999px; font: 500 13px/1 var(--f); color: var(--cy); border: 1px solid rgba(160,245,250,.6);
   background: linear-gradient(135deg, rgba(127,231,238,.28), rgba(127,231,238,.08)); box-shadow: 0 0 22px rgba(127,231,238,.18);

@@ -194,6 +194,7 @@ class Encargo:
         self._seguir(progreso(3), registro("Pruebas superadas"), progreso(4),
                      escena("listo", titulo="Tu programa está listo",
                             texto="Es de mentira: lo ha inventado el simulador.\nArchivos:\nordenar.py",
+                            prueba="Funciona.", salida="40 fotos encontradas\n  2023/05: 11\n  2023/06: 29\nHecho.",
                             coste={"eur": REAL, "tokens": 105000}, previsto_eur=COSTE["eur"]),
                      {"tipo": "aviso", "nivel": "hecho", "texto": "Tu programa está listo"})
         self._parar("listo", "Terminado")

@@ -1,7 +1,9 @@
 """Pruebas del trabajo (3.4): conexión falsa, carpetas temporales, sin red y sin claves reales."""
 import json
 
-from cerebro import claude, coordinador
+import pytest
+
+from cerebro import claude, coordinador, encierro
 from test_coordinador import cumple, ficha_de
 
 DISENADOR = {"nombre": "Diseñador", "para": "las pantallas", "modelo": "haiku", "instrucciones": "Diseñas pantallas."}
@@ -55,7 +57,7 @@ def test_un_encargo_entrega_archivos_con_su_progreso_y_coste(tmp_path):
     pedir(jarvis)
     assert all(map(cumple, emitidos))
     assert (tmp_path / "proyectos" / "web" / "index.html").read_text(encoding="utf-8") == "mejor\n"
-    assert [m["porcentaje"] for m in emitidos if m["tipo"] == "progreso"] == [0, 0, 50, 100]
+    assert [m["porcentaje"] for m in emitidos if m["tipo"] == "progreso"] == [0, 0, 50, 67, 100]
     listo = escena(emitidos, "listo")
     assert "index.html" in listo["texto"] and str(tmp_path) in listo["texto"]
     assert listo["coste"] == {"eur": 0.03, "tokens": 6000} and listo["previsto_eur"] > 0
@@ -149,3 +151,61 @@ def test_lo_ya_aprobado_no_se_le_prohibe_al_agente(tmp_path):
     jarvis.atender({"tipo": "aprobar", "id": bandeja["items"][0]["id"], "si": True})
     jarvis.atender({"tipo": "respuesta", "a": "equipo", "opcion": "crear"})
     assert "- Comprar" in conexion.llamadas[-1][1] and "- Publicar" not in conexion.llamadas[-1][1]
+
+
+def resultados(monkeypatch, *estados):
+    """encierro.probar contesta estos estados, en orden; devuelve la lista de lo que se le pidió."""
+    pedidos, cola = [], list(estados)
+
+    def probar(carpeta, nombres, programa):
+        pedidos.append((programa, sorted(nombres)))
+        estado = cola.pop(0)
+        return {"estado": estado, "motivo": f"motivo {estado}", "salida": f"salida {estado}", "bajado": ["rich-1.0"]}
+
+    monkeypatch.setattr(encierro, "probar", probar)
+    return pedidos
+
+
+def probado(tmp_path, monkeypatch, estados, *respuestas, archivos=archivo("main.py")):
+    pedidos = resultados(monkeypatch, *estados)
+    jarvis, conexion, _, emitidos = montar(tmp_path, ficha_de(), plan(1), archivos, *respuestas)
+    pedir(jarvis)
+    assert all(map(cumple, emitidos))
+    return escena(emitidos, "listo"), conexion.llamadas[3:], pedidos
+
+
+def test_si_falla_se_corrige_y_se_vuelve_a_probar(tmp_path, monkeypatch):
+    listo, correcciones, pedidos = probado(tmp_path, monkeypatch, ["falla", "funciona"], archivo("main.py", "bien"))
+    [(_, texto, modelo)] = correcciones
+    assert modelo == "claude-sonnet-5-5" and "salida falla" in texto and len(pedidos) == 2
+    assert listo["titulo"] == "Tu encargo está listo"
+    assert "Funciona" in listo["prueba"] and "rich-1.0" in listo["prueba"] and listo["salida"] == "salida funciona"
+
+
+def test_dos_correcciones_como_mucho(tmp_path, monkeypatch):
+    listo, correcciones, pedidos = probado(tmp_path, monkeypatch, ["falla"] * 3, *[archivo("main.py")] * 2)
+    assert len(correcciones) == 2 and len(pedidos) == 3
+    assert listo["titulo"] == "Me he quedado a medias" and listo["salida"] == "salida falla"
+
+
+@pytest.mark.parametrize("estado", ["sigue", "sin_probar"])
+def test_si_no_se_puede_probar_no_se_corrige(tmp_path, monkeypatch, estado):
+    listo, correcciones, _ = probado(tmp_path, monkeypatch, [estado])
+    assert not correcciones and f"motivo {estado}" in listo["prueba"]
+    assert listo["titulo"] == "Tu encargo está listo"
+
+
+def test_una_correccion_sin_archivos_no_es_un_fallo(tmp_path, monkeypatch):
+    listo, correcciones, pedidos = probado(tmp_path, monkeypatch, ["falla"], "Necesita internet.")
+    assert len(correcciones) == 1 and len(pedidos) == 1 and listo["titulo"] == "Tu encargo está listo"
+    assert "No se puede comprobar solo" in listo["prueba"]
+
+
+def test_sin_programa_ni_pagina_no_se_prueba(tmp_path, monkeypatch):
+    listo, _, pedidos = probado(tmp_path, monkeypatch, [], archivos=archivo("notas.txt"))
+    assert not pedidos and "prueba" not in listo and "salida" not in listo
+
+
+def test_con_dos_programas_sin_main_no_se_elige(tmp_path, monkeypatch):
+    listo, _, pedidos = probado(tmp_path, monkeypatch, [], archivos=archivo("a.py") + archivo("b.py"))
+    assert not pedidos and "main.py" in listo["prueba"]

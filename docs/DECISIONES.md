@@ -234,3 +234,18 @@
 - **El coste real** suma las llamadas del trabajo (no la de la ficha) con `precios.json`; la caché, aproximada.
 - **Se quita «Pedir cambios»** de `listo` hasta que haga algo.
 - **Si se cierra la ventana a mitad,** el encargo no se reanuda; lo escrito se queda en su carpeta.
+
+## 2026-12-12 — Tarea 3.5: probar en Linux lo que escriben los agentes
+
+- **Se prueba solo y se corrige** (decisión del usuario), dos veces como mucho: hasta 7 llamadas por encargo, dentro del tope diario.
+- **Distribución propia `jarvis` en WSL2,** aparte de la de Docker: sin discos ni programas de Windows, usuario sin `sudo`, sin red, 30 s y topes de memoria y disco. `dentro.py` viaja en cada ejecución: no hay copia instalada que se quede vieja.
+- **`unshare --net` no basta:** el canal de WSL con Windows (`AF_VSOCK`) se corta con un filtro seccomp.
+- **Las librerías se bajan antes,** solo paquetes compilados y por nombre: nada se ejecuta al instalarlas.
+- **Las webs no se prueban todavía** (tarea 3.6).
+- **El supervisor contesta dudas de diseño cuando el usuario no está** (decisión del usuario); gastar, publicar, borrar y commit siguen siendo solo del usuario.
+
+## 2026-12-13 — Tarea 3.6: probar las webs
+
+- **Chromium dentro del mismo encierro** (204 MB de descarga, unos 742 MB en disco), sin red. Va con `--no-sandbox` porque el encierro es el de fuera, y sin el tope de memoria virtual, que no aguanta.
+- **Solo se detectan los errores de JavaScript al cargar.** Cómo se ve lo juzga el usuario, y la frase de `listo` lo dice.
+- **Las webs que escriben los agentes no cargan nada de internet.**

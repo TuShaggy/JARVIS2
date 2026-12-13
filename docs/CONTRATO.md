@@ -36,7 +36,7 @@ Todos son texto salvo los indicados. Todos son opcionales: lo que no llega no se
 | `ficha` | `entendido`, `supuesto`, `ideas`, `no_hare`, `coste` (estimado) | `vale`, `cambiar` (el cambio se escribe después como `mensaje`) |
 | `equipo` | `texto`, `agentes` (lista de `nombre`, `para`, `modelo`, `instrucciones`), `reglas`, `pregunta` (sí/no: solo con sí hay botones) | `crear`, `no` |
 | `construir` | ninguno | — |
-| `listo` | `titulo`, `texto`, `coste` (real), `previsto_eur` (número) | `nuevo` |
+| `listo` | `titulo`, `texto`, `prueba`, `salida`, `coste` (real), `previsto_eur` (número) | `nuevo` |
 
 ### `vista` (modo contenido)
 
@@ -61,7 +61,7 @@ La `ficha` real la manda el Coordinador (3.1) cuando el usuario pide un encargo.
 
 Con `agente` en las tareas de `progreso`, el HUD saca de la esfera una bolita por agente: su tarea es la que está `en_curso` y su avance, (hechas + ½ en curso) / total. Vuelve a la esfera cuando todas sus tareas están `hecho` o llega `listo`.
 
-El trabajo (3.4) empieza al aprobar una ficha sin agentes, o al decidir el equipo: `escena` `construir`, `progreso` en cada paso y `escena` `listo` con `aviso` (`hecho`, o `fallo` si se quedó a medias). `listo`/`nuevo` devuelve `escena` `reposo`. Mientras trabaja se puede escribir: se contesta entre paso y paso.
+El trabajo (3.4) empieza al aprobar una ficha sin agentes, o al decidir el equipo: `escena` `construir`, `progreso` en cada paso y `escena` `listo` con `aviso` (`hecho`, o `fallo` si se quedó a medias). `listo`/`nuevo` devuelve `escena` `reposo`. Si entrega un programa en Python (3.5) o una web (3.6), antes de `listo` lo prueba en Linux y, si falla, lo corrige dos veces como mucho: en `progreso` salen como tareas «Probarlo» y «Corregir». `listo` lleva entonces `prueba` (el resultado, en una frase) y `salida` (lo que escribió el programa, ya tapado; el HUD la pinta solo como texto). El coste previsto no cuenta las correcciones. Mientras trabaja se puede escribir: se contesta entre paso y paso.
 
 Etiquetas de `estado` en uso: `PENSANDO` (mientras atiende un mensaje), `TRABAJANDO` (mientras construye) y `EN ESPERA` (al terminar, también si falla). El HUD mueve la esfera según la etiqueta: `PENSANDO` y `TRABAJANDO` tienen su movimiento y cualquier otra la deja en reposo; mientras llega una `respuesta_chat` la esfera «habla» un momento por su cuenta.
 

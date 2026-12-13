@@ -26,7 +26,8 @@ CASO = """<pre id="r"></pre><div id="control"></div><script>
       tarjeta: $("cerebro").hasAttribute("data-tarjeta") };
     recibir({ tipo: "gasto", mensajes: 4, tope_mensajes: 40, tokens: 1, tope_tokens: 10 });
     r.ficha.sub2 = document.querySelector("#panel .sub").textContent;
-    recibir({ tipo: "escena", nombre: "listo", datos: { titulo: HOSTIL, texto: "y" } });
+    recibir({ tipo: "escena", nombre: "listo", datos: { titulo: HOSTIL, texto: "y", prueba: HOSTIL, salida: HOSTIL } });
+    r.salida = document.querySelector("#panel .salida dd").textContent === HOSTIL;
     r.listoSinCoste = !document.querySelector("#panel .cost");
     recibir({ tipo: "escena", nombre: "construir" });
     recibir({ tipo: "progreso", porcentaje: 50, coste: { eur: 0.2 }, tareas: [
@@ -101,7 +102,7 @@ def test_panel_pinta_lo_que_llega_y_aprobar_todo_pide_confirmar(tmp_path):
     assert not {"img", "script", "svg", "iframe", "a"} & set(r["etiquetas"])
     assert r["ficha"] == {"coste": True, "tarjeta": True, "sub": "Con tu suscripción: incluido · 3 de tus 40 mensajes de hoy",
                           "sub2": "Con tu suscripción: incluido · 4 de tus 40 mensajes de hoy"}
-    assert r["listoSinCoste"]
+    assert r["listoSinCoste"] and r["salida"]  # lo que escribe el programa, como texto
     assert r["progreso"] == {"pct": "50%", "tareas": ["done", "now", "", ""], "gastado": "Gastado si fuera por API: 0,20 € de 0,46 € previstos"}
     # el Diseñador ya acabó y no sale; el Programador va por la mitad de 1 de 2 tareas
     assert r["agentes"] == [["Programador", "Programador", "b", "25%", False], [HOSTIL, HOSTIL, "", "0%", False]]
